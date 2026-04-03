@@ -10,17 +10,17 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Initialization
 
 - [x] **INIT-01**: User can install and run `harness-test init` to set up testing in their project
-- [ ] **INIT-02**: Tool detects Claude connectivity (active subscription or API key) and configures auth
-- [ ] **INIT-03**: Tool auto-discovers all harness components (CLAUDE.md, skills, hooks, subagents, AGENTS.md, memory) in the project directory
-- [ ] **INIT-04**: Tool creates `.harness-test/config.yaml` with discovered components and default settings
+- [x] **INIT-02**: Tool detects Claude connectivity (active subscription or API key) and configures auth
+- [x] **INIT-03**: Tool auto-discovers all harness components (CLAUDE.md, skills, hooks, subagents, AGENTS.md, memory) in the project directory
+- [x] **INIT-04**: Tool creates `.harness-test/config.yaml` with discovered components and default settings
 
 ### Scanner
 
-- [ ] **SCAN-01**: Scanner parses CLAUDE.md / .claude/CLAUDE.md and extracts rules, sections, and structure
-- [ ] **SCAN-02**: Scanner parses skill files (.claude/skills/*/SKILL.md) including YAML frontmatter and content
-- [ ] **SCAN-03**: Scanner parses hooks from .claude/settings.json (script paths, event types)
-- [ ] **SCAN-04**: Scanner parses subagent configurations from .claude/agents/*.md
-- [ ] **SCAN-05**: Scanner parses AGENTS.md if present
+- [x] **SCAN-01**: Scanner parses CLAUDE.md / .claude/CLAUDE.md and extracts rules, sections, and structure
+- [x] **SCAN-02**: Scanner parses skill files (.claude/skills/*/SKILL.md) including YAML frontmatter and content
+- [x] **SCAN-03**: Scanner parses hooks from .claude/settings.json (script paths, event types)
+- [x] **SCAN-04**: Scanner parses subagent configurations from .claude/agents/*.md
+- [x] **SCAN-05**: Scanner parses AGENTS.md if present
 - [x] **SCAN-06**: Scanner categorizes each component by required executor (SDK vs CLI) based on capability detection
 
 ### Static Validation (Layer 1)
@@ -48,7 +48,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### CLI Interface
 
-- [ ] **CLI-01**: User can run `harness-test init` to initialize testing environment
+- [x] **CLI-01**: User can run `harness-test init` to initialize testing environment
 - [ ] **CLI-02**: User can run `harness-test run` to execute test suites (all layers or filtered by layer)
 - [ ] **CLI-03**: User can run `harness-test report` to display test results with pass/fail breakdown
 - [ ] **CLI-04**: User can run `harness-test run --failed` to re-run only previously failed tests
@@ -116,14 +116,14 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | INIT-01 | Phase 1 | Complete |
-| INIT-02 | Phase 1 | Pending |
-| INIT-03 | Phase 1 | Pending |
-| INIT-04 | Phase 1 | Pending |
-| SCAN-01 | Phase 1 | Pending |
-| SCAN-02 | Phase 1 | Pending |
-| SCAN-03 | Phase 1 | Pending |
-| SCAN-04 | Phase 1 | Pending |
-| SCAN-05 | Phase 1 | Pending |
+| INIT-02 | Phase 1 | Complete |
+| INIT-03 | Phase 1 | Complete |
+| INIT-04 | Phase 1 | Complete |
+| SCAN-01 | Phase 1 | Complete |
+| SCAN-02 | Phase 1 | Complete |
+| SCAN-03 | Phase 1 | Complete |
+| SCAN-04 | Phase 1 | Complete |
+| SCAN-05 | Phase 1 | Complete |
 | SCAN-06 | Phase 1 | Complete |
 | STAT-01 | Phase 1 | Pending |
 | STAT-02 | Phase 1 | Pending |
@@ -139,7 +139,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BEHV-03 | Phase 2 | Pending |
 | BEHV-04 | Phase 2 | Pending |
 | BEHV-05 | Phase 2 | Pending |
-| CLI-01 | Phase 1 | Pending |
+| CLI-01 | Phase 1 | Complete |
 | CLI-02 | Phase 2 | Pending |
 | CLI-03 | Phase 2 | Pending |
 | CLI-04 | Phase 2 | Pending |
