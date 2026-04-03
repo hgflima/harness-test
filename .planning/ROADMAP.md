@@ -44,12 +44,12 @@ Plans:
   3. User can run `harness-test report` and see per-component pass/fail breakdown with assertion details for failures, token usage, and estimated cost
   4. User can run `harness-test run --failed` to re-run only previously failed tests without re-running the entire suite
   5. Test results export to both terminal summary and JSON format for downstream consumption
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 02-01: TBD
-- [ ] 02-02: TBD
-- [ ] 02-03: TBD
+- [ ] 02-01-PLAN.md -- Pydantic models for test specs and results, YAML spec loader with validation
+- [ ] 02-02-PLAN.md -- Agent SDK executor, assertion evaluators, result collector, run_tests() orchestrator
+- [ ] 02-03-PLAN.md -- Reporter module, CLI run command extension with streaming/--failed, report command
 
 ## Progress
 
@@ -58,5 +58,5 @@ Phases execute in numeric order: 1 -> 2
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation and Static Validation | 0/3 | Planning complete | - |
-| 2. Behavioral Testing and Reporting | 0/3 | Not started | - |
+| 1. Foundation and Static Validation | 3/3 | Complete | 2026-04-03 |
+| 2. Behavioral Testing and Reporting | 0/3 | Planning complete | - |
