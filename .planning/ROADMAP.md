@@ -50,7 +50,7 @@ Plans:
 - [x] 02-01-PLAN.md -- Pydantic models for test specs and results, YAML spec loader with validation
 - [x] 02-02-PLAN.md -- Agent SDK executor, assertion evaluators, result collector, run_tests() orchestrator
 - [x] 02-03-PLAN.md -- Reporter module, CLI run command extension with streaming/--failed, report command
-- [ ] 02-04-PLAN.md -- Gap closure: wire Rich Live streaming progress into behavioral run (BEHV-05)
+- [x] 02-04-PLAN.md -- Gap closure: wire Rich Live streaming progress into behavioral run (BEHV-05)
 
 ## Progress
 
