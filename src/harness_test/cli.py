@@ -14,6 +14,7 @@ from rich.text import Text
 from harness_test.config import detect_auth, load_config, write_config
 from harness_test.models.results import RunResult, TestResult
 from harness_test.models.validation import ValidationResult
+from harness_test.reporter import render_report
 from harness_test.runner import run_tests
 from harness_test.runner.collector import load_results
 from harness_test.scanner import scan_project
@@ -361,3 +362,43 @@ def _run_behavioral(
     # Exit code: 0 = all passed, 1 = failures/errors/timeouts
     if result.summary.failed > 0 or result.summary.errors > 0 or result.summary.timeouts > 0:
         raise SystemExit(1)
+
+
+def report(
+    project_dir: Path = typer.Argument(Path("."), help="Project root directory"),
+    json: bool = typer.Option(False, "--json", help="Output raw JSON results"),
+    verbose: bool = typer.Option(False, "-v", "--verbose", help="Show detailed output"),
+) -> None:
+    """Display test results from the most recent run.
+
+    Reads .harness-test/results/latest.json and renders a formatted report.
+    Does NOT re-run tests. Use 'harness-test run' to execute tests first.
+    """
+    try:
+        project_dir = project_dir.resolve()
+        results_dir = project_dir / ".harness-test" / "results"
+
+        try:
+            run_result = load_results(results_dir)
+        except FileNotFoundError:
+            console.print(
+                "[red]No test results found. "
+                "Run 'harness-test run' first.[/red]"
+            )
+            raise SystemExit(2)
+
+        if json:
+            # D-23: raw JSON output
+            print(run_result.model_dump_json(indent=2))
+        else:
+            render_report(run_result, project_dir, console)
+
+        if verbose:
+            console.print(f"\n[dim]Run timestamp: {run_result.timestamp}[/dim]")
+
+        # D-24: report always exits 0 if rendered successfully
+    except SystemExit:
+        raise
+    except Exception as e:
+        console.print(f"[red]Runtime error: {e}[/red]")
+        raise SystemExit(2) from e

@@ -322,3 +322,61 @@ class TestCliBehavioral:
         )
         assert result.exit_code == 2
         assert "Unknown layer" in result.output
+
+
+class TestCliReport:
+    """Tests for the harness-test report command."""
+
+    def test_report_no_results(self, sample_project: Path) -> None:
+        """report with no latest.json exits 2 with 'No test results found'."""
+        runner.invoke(app, ["init", str(sample_project)])
+        result = runner.invoke(app, ["report", str(sample_project)])
+        assert result.exit_code == 2
+        assert "No test results found" in result.output
+
+    def test_report_renders_table(self, sample_project: Path) -> None:
+        """report renders Rich table output containing component and test names."""
+        runner.invoke(app, ["init", str(sample_project)])
+        # Create latest.json with test results
+        results_dir = sample_project / ".harness-test" / "results"
+        results_dir.mkdir(parents=True, exist_ok=True)
+        run_result = _make_run_result(passed=2, failed=1)
+        (results_dir / "latest.json").write_text(
+            run_result.model_dump_json(indent=2)
+        )
+
+        result = runner.invoke(app, ["report", str(sample_project)])
+        assert result.exit_code == 0
+        assert "CLAUDE.md" in result.output
+        assert "test_pass_0" in result.output
+
+    def test_report_json_output(self, sample_project: Path) -> None:
+        """report --json outputs valid JSON with no ANSI codes."""
+        runner.invoke(app, ["init", str(sample_project)])
+        results_dir = sample_project / ".harness-test" / "results"
+        results_dir.mkdir(parents=True, exist_ok=True)
+        run_result = _make_run_result(passed=1)
+        (results_dir / "latest.json").write_text(
+            run_result.model_dump_json(indent=2)
+        )
+
+        result = runner.invoke(app, ["report", str(sample_project), "--json"])
+        assert result.exit_code == 0
+        data = json.loads(result.output)
+        assert "results" in data
+        assert "summary" in data
+        assert "\x1b" not in result.output
+
+    def test_report_shows_coverage(self, sample_project: Path) -> None:
+        """report output contains 'components tested' coverage info."""
+        runner.invoke(app, ["init", str(sample_project)])
+        results_dir = sample_project / ".harness-test" / "results"
+        results_dir.mkdir(parents=True, exist_ok=True)
+        run_result = _make_run_result(passed=1)
+        (results_dir / "latest.json").write_text(
+            run_result.model_dump_json(indent=2)
+        )
+
+        result = runner.invoke(app, ["report", str(sample_project)])
+        assert result.exit_code == 0
+        assert "components tested" in result.output.lower()

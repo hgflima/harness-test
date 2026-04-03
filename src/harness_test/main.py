@@ -2,7 +2,7 @@
 
 import typer
 
-from harness_test.cli import init, run
+from harness_test.cli import init, report, run
 
 app = typer.Typer(
     name="harness-test",
@@ -12,6 +12,7 @@ app = typer.Typer(
 
 app.command()(init)
 app.command()(run)
+app.command()(report)
 
 if __name__ == "__main__":
     app()
