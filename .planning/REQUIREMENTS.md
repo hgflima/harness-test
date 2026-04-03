@@ -25,12 +25,12 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Static Validation (Layer 1)
 
-- [ ] **STAT-01**: Validator checks CLAUDE.md syntax, structure, and detects duplicate/conflicting rules
-- [ ] **STAT-02**: Validator checks skill frontmatter for required fields and valid YAML
-- [ ] **STAT-03**: Validator checks that all file references across components resolve to existing files
-- [ ] **STAT-04**: Validator checks hook scripts exist and are executable, event names are valid
-- [ ] **STAT-05**: Validator detects cross-component broken references (e.g., skill referencing non-existent rule)
-- [ ] **STAT-06**: User can run `harness-test run --layer static` and get actionable findings at zero token cost
+- [x] **STAT-01**: Validator checks CLAUDE.md syntax, structure, and detects duplicate/conflicting rules
+- [x] **STAT-02**: Validator checks skill frontmatter for required fields and valid YAML
+- [x] **STAT-03**: Validator checks that all file references across components resolve to existing files
+- [x] **STAT-04**: Validator checks hook scripts exist and are executable, event names are valid
+- [x] **STAT-05**: Validator detects cross-component broken references (e.g., skill referencing non-existent rule)
+- [x] **STAT-06**: User can run `harness-test run --layer static` and get actionable findings at zero token cost
 
 ### Test Spec
 
@@ -125,12 +125,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SCAN-04 | Phase 1 | Complete |
 | SCAN-05 | Phase 1 | Complete |
 | SCAN-06 | Phase 1 | Complete |
-| STAT-01 | Phase 1 | Pending |
-| STAT-02 | Phase 1 | Pending |
-| STAT-03 | Phase 1 | Pending |
-| STAT-04 | Phase 1 | Pending |
-| STAT-05 | Phase 1 | Pending |
-| STAT-06 | Phase 1 | Pending |
+| STAT-01 | Phase 1 | Complete |
+| STAT-02 | Phase 1 | Complete |
+| STAT-03 | Phase 1 | Complete |
+| STAT-04 | Phase 1 | Complete |
+| STAT-05 | Phase 1 | Complete |
+| STAT-06 | Phase 1 | Complete |
 | SPEC-01 | Phase 2 | Pending |
 | SPEC-02 | Phase 2 | Pending |
 | SPEC-03 | Phase 2 | Pending |
