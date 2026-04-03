@@ -31,7 +31,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 Plans:
 - [x] 01-01-PLAN.md -- Project scaffolding, Pydantic models, scanner/validator protocols, CLI skeleton
-- [ ] 01-02-PLAN.md -- All 6 scanners, scan_project() orchestrator, auth detection, config writer, harness-test init command
+- [x] 01-02-PLAN.md -- All 6 scanners, scan_project() orchestrator, auth detection, config writer, harness-test init command
 - [ ] 01-03-PLAN.md -- All validators, validate_all() orchestrator, Rich output, harness-test run --layer static command
 
 ### Phase 2: Behavioral Testing and Reporting
