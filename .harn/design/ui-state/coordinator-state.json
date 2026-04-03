@@ -1,0 +1,14 @@
+{
+  "last_run": "2026-04-02T00:00:00Z",
+  "project_status": {
+    "phase": "specification",
+    "tokens_defined": true,
+    "screens_total": 6,
+    "screens_specified": 6,
+    "components_total": 28,
+    "components_specified": 28
+  },
+  "agent_sessions": {
+    "researcher": { "last_run": "2026-04-02T00:00:00Z", "status": "complete" }
+  }
+}
