@@ -49,16 +49,16 @@ Requirements for initial release. Each maps to roadmap phases.
 ### CLI Interface
 
 - [x] **CLI-01**: User can run `harness-test init` to initialize testing environment
-- [ ] **CLI-02**: User can run `harness-test run` to execute test suites (all layers or filtered by layer)
-- [ ] **CLI-03**: User can run `harness-test report` to display test results with pass/fail breakdown
-- [ ] **CLI-04**: User can run `harness-test run --failed` to re-run only previously failed tests
+- [x] **CLI-02**: User can run `harness-test run` to execute test suites (all layers or filtered by layer)
+- [x] **CLI-03**: User can run `harness-test report` to display test results with pass/fail breakdown
+- [x] **CLI-04**: User can run `harness-test run --failed` to re-run only previously failed tests
 
 ### Reporting
 
-- [ ] **REPT-01**: Report shows per-component pass/fail breakdown with assertion details for failures
-- [ ] **REPT-02**: Report shows token usage per test and per run with estimated USD cost
-- [ ] **REPT-03**: Report exports to terminal summary and JSON format
-- [ ] **REPT-04**: Report shows test coverage: components with tests vs. total components discovered
+- [x] **REPT-01**: Report shows per-component pass/fail breakdown with assertion details for failures
+- [x] **REPT-02**: Report shows token usage per test and per run with estimated USD cost
+- [x] **REPT-03**: Report exports to terminal summary and JSON format
+- [x] **REPT-04**: Report shows test coverage: components with tests vs. total components discovered
 
 ## v2 Requirements
 
@@ -140,13 +140,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BEHV-04 | Phase 2 | Complete |
 | BEHV-05 | Phase 2 | Complete |
 | CLI-01 | Phase 1 | Complete |
-| CLI-02 | Phase 2 | Pending |
-| CLI-03 | Phase 2 | Pending |
-| CLI-04 | Phase 2 | Pending |
-| REPT-01 | Phase 2 | Pending |
-| REPT-02 | Phase 2 | Pending |
-| REPT-03 | Phase 2 | Pending |
-| REPT-04 | Phase 2 | Pending |
+| CLI-02 | Phase 2 | Complete |
+| CLI-03 | Phase 2 | Complete |
+| CLI-04 | Phase 2 | Complete |
+| REPT-01 | Phase 2 | Complete |
+| REPT-02 | Phase 2 | Complete |
+| REPT-03 | Phase 2 | Complete |
+| REPT-04 | Phase 2 | Complete |
 
 **Coverage:**
 - v1 requirements: 32 total
