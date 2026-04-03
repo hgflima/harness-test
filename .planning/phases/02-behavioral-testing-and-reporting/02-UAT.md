@@ -1,9 +1,9 @@
 ---
-status: diagnosed
+status: complete
 phase: 02-behavioral-testing-and-reporting
 source: [02-01-SUMMARY.md, 02-02-SUMMARY.md, 02-03-SUMMARY.md]
 started: 2026-04-03T10:00:00Z
-updated: 2026-04-03T10:30:00Z
+updated: 2026-04-03T12:00:00Z
 ---
 
 ## Current Test
@@ -22,9 +22,8 @@ result: pass
 
 ### 3. Run Behavioral Tests via CLI
 expected: Run `harness-test run --layer behavioral`. The CLI executes discovered test specs against the Agent SDK, showing streaming progress as each test completes (pass/fail status appears incrementally).
-result: issue
-reported: "No streaming progress shown. _build_progress_table and Rich Live are defined but never wired into _run_behavioral. Only final summary appears."
-severity: major
+result: pass
+previous_result: issue (fixed by 02-04)
 
 ### 4. Rerun Failed Tests Only
 expected: After a run with failures, run `uv run harness-test run --layer behavioral --failed`. Only previously failed tests from latest.json are re-executed, not the full suite.
@@ -45,8 +44,8 @@ result: pass
 ## Summary
 
 total: 7
-passed: 6
-issues: 1
+passed: 7
+issues: 0
 pending: 0
 skipped: 0
 blocked: 0
@@ -54,16 +53,10 @@ blocked: 0
 ## Gaps
 
 - truth: "CLI shows streaming progress as each test completes (pass/fail status appears incrementally)"
-  status: failed
+  status: resolved
   reason: "User reported: No streaming progress shown. _build_progress_table and Rich Live are defined but never wired into _run_behavioral. Only final summary appears."
   severity: major
   test: 3
   root_cause: "_build_progress_table is dead code (zero call sites). _run_behavioral non-JSON branch lacks Live() context manager. on_complete callback only appends to list, never updates display."
-  artifacts:
-    - path: "src/harness_test/cli.py"
-      issue: "_build_progress_table defined at line 204 but never called. Live imported but never instantiated."
-  missing:
-    - "Wrap asyncio.run() in with Live() context manager"
-    - "In on_complete callback, call live.update(_build_progress_table(total_tests, completed_results))"
-    - "Use live.console.print() for verbose output inside Live context"
+  resolution: "Fixed by plan 02-04. Re-tested and confirmed working."
   debug_session: ".planning/debug/no-streaming-progress-in-behavioral-runner.md"
