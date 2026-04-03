@@ -320,26 +320,36 @@ def _run_behavioral(
         # D-15, D-16: Streaming progress with Rich Live
         completed_results: list[TestResult] = []
 
-        def on_complete(test_result: TestResult) -> None:
-            completed_results.append(test_result)
-            if verbose:
-                # D-17: Verbose prints assertion detail
-                for ar in test_result.assertion_results:
-                    status_mark = "+" if ar.passed else "-"
-                    console.print(
-                        f"  [{status_mark}] {ar.type}: "
-                        f"expected={ar.expected}, actual={ar.actual}"
-                    )
+        with Live(
+            _build_progress_table(total_tests, completed_results),
+            console=console,
+            refresh_per_second=4,
+        ) as live:
 
-        result = asyncio.run(
-            run_tests(
-                suites=suites,
-                project_dir=project_dir,
-                results_dir=results_dir,
-                on_test_complete=on_complete,
-                test_filter=test_filter,
+            def on_complete(test_result: TestResult) -> None:
+                completed_results.append(test_result)
+                live.update(
+                    _build_progress_table(total_tests, completed_results)
+                )
+                if verbose:
+                    # D-17: Verbose prints assertion detail
+                    # Use live.console.print() to avoid display glitches
+                    for ar in test_result.assertion_results:
+                        status_mark = "+" if ar.passed else "-"
+                        live.console.print(
+                            f"  [{status_mark}] {ar.type}: "
+                            f"expected={ar.expected}, actual={ar.actual}"
+                        )
+
+            result = asyncio.run(
+                run_tests(
+                    suites=suites,
+                    project_dir=project_dir,
+                    results_dir=results_dir,
+                    on_test_complete=on_complete,
+                    test_filter=test_filter,
+                )
             )
-        )
 
         # Print final summary
         s = result.summary
