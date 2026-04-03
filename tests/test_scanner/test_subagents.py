@@ -78,7 +78,7 @@ class TestSubagentsParsing:
         """SubagentsScanner.scan() handles malformed frontmatter gracefully."""
         agents_dir = tmp_path / ".claude" / "agents"
         agents_dir.mkdir(parents=True)
-        (agents_dir / "bad.md").write_text("---\n: invalid [\n---\n# Bad\n")
+        (agents_dir / "bad.md").write_text("---\nname: [\ninvalid: {unclosed\n---\n# Bad\n")
 
         results = scanner.scan(tmp_path)
         assert len(results) == 1

@@ -76,7 +76,7 @@ class TestSkillsParsing:
         """SkillsScanner.scan() handles malformed YAML frontmatter (parse_error, no crash)."""
         skill_dir = tmp_path / ".claude" / "skills" / "bad-skill"
         skill_dir.mkdir(parents=True)
-        (skill_dir / "SKILL.md").write_text("---\n: invalid yaml [\n---\n# Bad\n")
+        (skill_dir / "SKILL.md").write_text("---\nname: [\ninvalid: {unclosed\n---\n# Bad\n")
 
         results = scanner.scan(tmp_path)
         assert len(results) == 1
