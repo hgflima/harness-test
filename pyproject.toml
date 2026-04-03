@@ -4,6 +4,20 @@ version = "0.1.0"
 description = "A CLI + TUI testing framework for Claude Code harness components"
 readme = "README.md"
 requires-python = ">=3.12"
+license = "MIT"
+authors = [
+    { name = "Henrique Lima", email = "hgflima@gmail.com" },
+]
+keywords = ["claude-code", "testing", "harness", "cli", "agent-sdk"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Testing",
+]
+
 dependencies = [
     "typer>=0.24",
     "pydantic>=2.12",
@@ -12,6 +26,11 @@ dependencies = [
     "rich>=14.0",
     "claude-agent-sdk>=0.1.55",
 ]
+
+[project.urls]
+Homepage = "https://github.com/hgflima/harness-test"
+Repository = "https://github.com/hgflima/harness-test"
+Issues = "https://github.com/hgflima/harness-test/issues"
 
 [dependency-groups]
 dev = [

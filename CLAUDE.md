@@ -1,173 +1,53 @@
-<!-- GSD:project-start source:PROJECT.md -->
 ## Project
 
-**Harness Test**
+**Harness Test** — A CLI testing framework for Claude Code harness components (CLAUDE.md, skills, hooks, subagents, AGENTS.md). Three testing layers: static validation (zero tokens), behavioral testing (per-test cost), and statistical evaluation (multi-run).
 
-A CLI + TUI testing framework for Claude Code harness components (CLAUDE.md, skills, hooks, subagents, AGENTS.md). Product builders write test plans, execute harness components programmatically, and get structured reports on coverage, cost, and performance. Three testing layers — static validation (zero tokens), behavioral testing (per-test cost), and statistical evaluation (multi-run) — give progressive confidence at progressive cost.
+**Core Value:** Test your Claude Code harness the same way you test code — run a command, get a report, know what works.
 
-**Core Value:** Product builders can test their Claude Code harness the same way developers test code: run a command, get a report, know what works and what doesn't. Simplicity is the entire value proposition — if testing with this tool feels harder than testing manually, the product fails.
+## Tech Stack
 
-### Constraints
+Python 3.12+ | Typer (CLI) | Pydantic (models) | Rich (output) | ruamel.yaml (specs) | claude-agent-sdk (executor)
 
-- **Tech stack**: Python 3.12+ with Typer + Textual + Anthropic SDK — chosen for native SDK support and TUI ecosystem
-- **Auth**: Must support both Claude Code subscription (Pro/Max) and API key
-- **Determinism**: Maximize deterministic execution; AI dependency only where unavoidable (test generation, semantic assertions)
-- **Solo developer**: One person building everything — scope must stay razor-focused
-- **Simplicity**: If the testing experience isn't dramatically simpler than manual testing, the tool has no reason to exist
-<!-- GSD:project-end -->
+Package manager: `uv` | Linter/formatter: `ruff` | Type checker: `pyright` | Tests: `pytest` + `pytest-asyncio`
 
-<!-- GSD:stack-start source:research/STACK.md -->
-## Technology Stack
+## Commands
 
-## Recommended Stack
-### Core Technologies
-| Technology | Version | Purpose | Why Recommended |
-|------------|---------|---------|-----------------|
-| Python | 3.12+ | Runtime | Required by Claude Agent SDK (>=3.10). 3.12 gives TaskGroup, ExceptionGroup, and improved error messages. 3.13 optional for free-threaded experiments but not required. |
-| claude-agent-sdk | >=0.1.55 | Primary executor for behavioral/statistical tests | This IS the product's core. Provides `query()` async iterator, `ClaudeAgentOptions` with `setting_sources` for native harness loading (CLAUDE.md, skills, hooks), built-in tool execution, hooks, subagents, session management. Replaces the old `claude-code-sdk` (deprecated). |
-| Typer | >=0.24 | CLI framework | Type-hint driven, auto-generates help, shell completion, built on Click internally. Active development (0.24.1 as of Feb 2026). Zero boilerplate for subcommands (`init`, `run`, `generate`, `report`). |
-| Textual | >=8.0 | TUI framework | Production-stable (8.2.1 as of Mar 2026). Async-first, CSS-like styling, rich widget library, built-in testing via `app.run_test()`. The only serious Python TUI framework for complex multi-screen apps. |
-| Pydantic | >=2.12 | Data validation for configs, test specs, results | Type-safe parsing with excellent error messages. 2.12.5 stable, 2.13 in beta. Rust-powered core (pydantic-core) gives 5-50x speedup over v1. Discriminated unions perfect for assertion type dispatch. |
-| ruamel.yaml | >=0.19 | YAML parsing for test specs | YAML 1.2 compliant (PyYAML is stuck on 1.1). Preserves comments and formatting on round-trip -- critical when `generate` writes test specs that users later hand-edit. 0.19.1 as of Jan 2026. |
-| Rich | >=14.0 | Terminal rendering (non-TUI output) | Textual dependency, already in the tree. Use directly for `report --format terminal` output, progress bars in non-TUI mode, and pretty error formatting. 14.3.3 as of Feb 2026. |
-### Supporting Libraries
-| Library | Version | Purpose | When to Use |
-|---------|---------|---------|-------------|
-| anyio | >=4.13 | Async primitives (TaskGroup, etc.) | Underlying async layer for claude-agent-sdk. Use its TaskGroup for parallel test execution in Layer 2/3. Already a transitive dependency. |
-| scipy | >=1.14 | Statistical computations | Layer 3 only: confidence intervals (`scipy.stats.t.interval`), Wilson score intervals for pass rates. Lightweight import of just `scipy.stats`. Do NOT pull in statsmodels -- overkill for this use case. |
-| httpx | >=0.28 | HTTP client | Only if needed for future webhook/CI integrations. NOT needed for MVP -- claude-agent-sdk handles all API communication. |
-| pydantic-settings | >=2.7 | Environment variable / config file loading | For `.harness-test/config.yaml` configuration with env var overrides (e.g., `ANTHROPIC_API_KEY`). Small addition on top of Pydantic. |
-### Development Tools
-| Tool | Version | Purpose | Notes |
-|------|---------|---------|-------|
-| uv | >=0.11 | Package manager, virtualenv, Python installer | 10-100x faster than pip. Use `uv init`, `uv add`, `uv lock`. Generates `uv.lock` for reproducible builds. Standard for new Python projects in 2025-2026. |
-| ruff | >=0.15 | Linter + formatter (replaces flake8, black, isort) | Single tool, written in Rust, 100x faster than alternatives. Configure in `pyproject.toml` under `[tool.ruff]`. 0.15.9 as of Apr 2026. |
-| pytest | >=9.0 | Test framework for harness-test's own tests | 9.0.2 stable. Requires Python >=3.10 (matches our 3.12+ target). Fixtures, parametrize, and async support via pytest-asyncio. |
-| pytest-asyncio | >=1.3 | Async test support | 1.3.0 stable (Nov 2025). Major v1.0 rewrite in May 2025 simplified API significantly. Use `mode="auto"` in pyproject.toml to avoid decorating every test. |
-| pytest-xdist | >=3.8 | Parallel test execution | For running harness-test's own test suite in parallel. NOT used in the product's test runner (that uses anyio TaskGroup directly). |
-| textual-dev | >=1.8 | Textual development tools | CSS live reload, dev console, screenshot testing. Install as dev dependency only. 1.8.0 as of Oct 2025. |
-| pyright | >=1.1 | Static type checker | Faster than mypy (3-5x on large codebases), better defaults (checks untyped code), weekly releases, powers VS Code Pylance. Use strict mode for core modules. |
-## Installation
-# Initialize project with uv
-# Core dependencies
-# Layer 3 statistical support
-# Dev dependencies
-## Alternatives Considered
-| Recommended | Alternative | When to Use Alternative |
-|-------------|-------------|-------------------------|
-| Typer | Click | Never for this project. Typer wraps Click and adds type-hint magic. Use Click only if you need lower-level control over parameter types, which we don't. |
-| Typer | argparse | Never. argparse is stdlib but requires 3-5x more boilerplate for the same functionality. No auto-completion, no rich help formatting. |
-| Textual | urwid | Never. urwid is callback-based, no CSS styling, no async-first design. Would require 5x more code for the same UI. |
-| Textual | blessed/curses | Never. Raw terminal libraries with no widget system. Building a multi-screen TUI from scratch would be months of work. |
-| ruamel.yaml | PyYAML | Only if comment preservation is explicitly not needed AND you want fewer dependencies. PyYAML 6.0.3 is stable but stuck on YAML 1.1, which has boolean parsing gotchas (`yes`/`no`/`on`/`off` parsed as booleans). Since users will hand-edit test specs, ruamel.yaml's round-trip fidelity justifies the switch. |
-| ruamel.yaml | strictyaml | If you want schema validation baked into YAML parsing. However, Pydantic already handles validation better, making strictyaml redundant. |
-| Pydantic | attrs/dataclasses | Only for simple internal data. Pydantic's discriminated unions, JSON Schema generation, and validation error messages make it superior for user-facing config/spec parsing. |
-| uv | pip + venv | Only in constrained environments that cannot install uv. For development, uv is strictly better -- same interface, 100x faster. |
-| uv | Poetry | Never for new projects in 2026. Poetry's resolver is slower, its lock format is non-standard, and uv has surpassed it in features and ecosystem support. |
-| uv | PDM | Technically viable but smaller ecosystem. uv is backed by Astral (same team as ruff) with stronger momentum. |
-| ruff | flake8 + black + isort | Never. Three tools vs one, slower, more configuration surface. ruff replaces all three with a single `pyproject.toml` section. |
-| pyright | mypy | If you need plugin support (Django, SQLAlchemy). We don't -- this is a CLI/TUI tool with no ORM. Pyright is faster and more standards-forward. |
-| scipy.stats | statsmodels | Only if you need regression modeling or ANOVA. For confidence intervals and pass rate statistics, `scipy.stats` is sufficient and much lighter. |
-| claude-agent-sdk | anthropic (raw API) | Never for this project. The raw Anthropic SDK requires implementing your own tool loop. Claude Agent SDK provides the full agent runtime with built-in tools, which is exactly what we need to simulate real Claude Code behavior. |
-## What NOT to Use
-| Avoid | Why | Use Instead |
-|-------|-----|-------------|
-| `claude-code-sdk` | Deprecated. Renamed to `claude-agent-sdk` in late 2025. Package is no longer maintained. | `claude-agent-sdk` -- same API, just `s/ClaudeCodeOptions/ClaudeAgentOptions/` |
-| `anthropic` SDK directly | Requires manual tool loop implementation. Does not load harness (CLAUDE.md, skills, hooks). Cannot simulate real Claude Code behavior. | `claude-agent-sdk` with `setting_sources=["project"]` |
-| PyYAML for test spec writing | Loses comments on round-trip. YAML 1.1 boolean gotchas will confuse users. | `ruamel.yaml` for write paths; PyYAML acceptable for read-only parsing if ruamel causes issues |
-| `black` / `flake8` / `isort` | Three separate tools, slower, more config. Ruff replaces all three. | `ruff` for both linting and formatting |
-| `mypy` | Slower, weaker defaults (skips untyped code), no built-in language server. | `pyright` in strict mode |
-| `poetry` | Slower resolver, non-standard lock format, losing mindshare to uv. | `uv` for package management |
-| `click` directly | Typer provides the same functionality with less code via type hints. | `typer` (which wraps Click internally) |
-| `prompt_toolkit` | Tempting for input handling, but Textual already provides everything needed for TUI input. Adding prompt_toolkit creates widget system conflicts. | Textual's built-in Input, TextArea widgets |
-| `statsmodels` | 50+ MB install for functionality we can get from scipy.stats in <5 lines. Overkill for pass rate confidence intervals. | `scipy.stats` for statistical computations |
-| `asyncio.run()` in test runner | Blocks the event loop. Cannot be nested. | `anyio.TaskGroup` for concurrent test execution; Textual's async `run_test()` for TUI tests |
-## Stack Patterns by Variant
-- Use `claude-agent-sdk` with subscription auth (SDK detects automatically)
-- Set `permission_mode="acceptEdits"` for non-interactive execution
-- `setting_sources=["project"]` loads CLAUDE.md and skills natively
-- Set `ANTHROPIC_API_KEY` env var before SDK initialization
-- Same `claude-agent-sdk` API, different auth path
-- Consider `max_budget_usd` option to prevent runaway costs in Layer 3
-- Fall back to CLI headless executor: `claude -p "<prompt>" --output-format json`
-- These features are CLI-only; Agent SDK does not load them even with `setting_sources`
-- Use `subprocess` with `asyncio.create_subprocess_exec` for async CLI execution
-- Use `anyio.TaskGroup` to run N concurrent Agent SDK queries
-- Limit concurrency with `anyio.CapacityLimiter` to avoid rate limits
-- Use `scipy.stats.t.interval()` for confidence intervals on pass rates
-- Use Wilson score interval for small N (<30) where normal approximation fails
-## Version Compatibility
-| Package A | Compatible With | Notes |
-|-----------|-----------------|-------|
-| claude-agent-sdk >=0.1.55 | Python >=3.10 | SDK bundles Claude Code CLI binary. Requires `ANTHROPIC_API_KEY` or active Claude Code subscription. |
-| Textual >=8.0 | Python >=3.9, Rich >=14.0 | Rich is a hard dependency of Textual. Version alignment is automatic. |
-| Typer >=0.24 | Python >=3.10, Click >=8.0 | Typer wraps Click. Do not pin Click separately. |
-| Pydantic >=2.12 | Python >=3.9, pydantic-core >=2.27 | pydantic-core is auto-installed. Do not pin separately. |
-| ruamel.yaml >=0.19 | Python >=3.9 | No C extension required. Pure Python fallback available. |
-| pytest >=9.0 | Python >=3.10, pytest-asyncio >=1.0 | pytest-asyncio 1.x had breaking changes from 0.x. Ensure >=1.0. |
-| pytest-asyncio >=1.3 | anyio >=4.0 | Uses anyio internally since v1.0. Compatible with both asyncio and trio backends. |
-| ruff >=0.15 | Python >=3.7 (checked code) | Ruff itself is a standalone binary. Checks code targeting any Python version. |
-| uv >=0.11 | Any Python >=3.8 (managed projects) | uv manages Python installations itself. Can install Python 3.12 if not present. |
-## Key Configuration
-### pyproject.toml skeleton
-## Claude Agent SDK Key API Surface
-# Primary executor pattern for behavioral tests
-- `setting_sources=None` (default) loads NO filesystem settings -- isolated mode
-- `setting_sources=["project"]` loads `.claude/settings.json`, CLAUDE.md, skills, hooks
-- `setting_sources=["user", "project", "local"]` loads everything (closest to real Claude Code)
-- SDK does NOT load AGENTS.md or memory files -- those require CLI fallback
-- SDK bundles Claude Code CLI binary internally -- no separate installation needed
-## Sources
-- [PyPI: claude-agent-sdk 0.1.55](https://pypi.org/project/claude-agent-sdk/) -- version, Python requirement (HIGH confidence)
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) -- capabilities, setting_sources, migration from claude-code-sdk (HIGH confidence)
-- [Claude Agent SDK Python reference](https://platform.claude.com/docs/en/agent-sdk/python) -- full API surface, ClaudeAgentOptions, query() signature (HIGH confidence)
-- [PyPI: Typer 0.24.1](https://pypi.org/project/typer/) -- version, Python requirement (HIGH confidence)
-- [PyPI: Textual 8.2.1](https://pypi.org/project/textual/) -- version, Python requirement (HIGH confidence)
-- [PyPI: Pydantic 2.12.5](https://pypi.org/project/pydantic/) -- version, Python requirement (HIGH confidence)
-- [PyPI: ruamel.yaml 0.19.1](https://pypi.org/project/ruamel.yaml/) -- version, YAML 1.2 support, round-trip (HIGH confidence)
-- [PyPI: Rich 14.3.3](https://pypi.org/project/rich/) -- version (HIGH confidence)
-- [PyPI: pytest 9.0.2](https://pypi.org/project/pytest/) -- version (HIGH confidence)
-- [PyPI: pytest-asyncio 1.3.0](https://pypi.org/project/pytest-asyncio/) -- version, v1.0 breaking changes (HIGH confidence)
-- [PyPI: ruff 0.15.9](https://pypi.org/project/ruff/) -- version (HIGH confidence)
-- [PyPI: uv 0.11.3](https://pypi.org/project/uv/) -- version (HIGH confidence)
-- [PyPI: anyio 4.13.0](https://pypi.org/project/anyio/) -- version (HIGH confidence)
-- [PyPI: pytest-xdist 3.8.0](https://pypi.org/project/pytest-xdist/) -- version (HIGH confidence)
-- [PyPI: textual-dev 1.8.0](https://pypi.org/project/textual-dev/) -- version (HIGH confidence)
-- [PyPI: PyYAML 6.0.3](https://pypi.org/project/PyYAML/) -- version, YAML 1.1 limitation (HIGH confidence)
-- [ruamel.yaml vs PyYAML comparison](https://yaml.dev/doc/ruamel.yaml/pyyaml/) -- YAML 1.2 vs 1.1, comment preservation (MEDIUM confidence)
-- [Claude Agent SDK migration guide](https://platform.claude.com/docs/en/agent-sdk/migration-guide) -- claude-code-sdk deprecation (HIGH confidence)
-<!-- GSD:stack-end -->
+```bash
+uv sync                              # Install dependencies
+uv run harness-test init             # Discover components, detect auth, create config
+uv run harness-test run --layer static    # Zero-token static validation
+uv run harness-test run              # Behavioral tests via Agent SDK
+uv run harness-test run --failed     # Re-run only failed tests
+uv run harness-test report           # Show results with pass/fail, tokens, cost
+uv run harness-test report --json    # JSON output for CI
+uv run pytest                        # Run test suite (218 tests)
+uv run ruff check src/ tests/        # Lint
+uv run ruff format src/ tests/       # Format
+```
 
-<!-- GSD:conventions-start source:CONVENTIONS.md -->
+## Project Structure
+
+```
+src/harness_test/
+  cli.py          # All CLI commands (init, run, report)
+  config.py       # Auth detection + config management
+  spec_loader.py  # YAML test spec loader
+  models/         # Pydantic models (component, config, test_spec, results, validation)
+  scanner/        # One scanner per harness type + scan_project() orchestrator
+  validator/      # One validator per concern + validate_all() orchestrator
+  runner/         # Agent SDK executor, assertions, result collector, run_tests()
+  reporter/       # Rich formatter + render_report()
+tests/            # Mirrors src/ structure
+.harness-test/    # Runtime config (config.yaml, test results)
+```
+
+For detailed module map and data flow, see [agent_docs/architecture.md](agent_docs/architecture.md).
+
 ## Conventions
 
-Conventions not yet established. Will populate as patterns emerge during development.
-<!-- GSD:conventions-end -->
-
-<!-- GSD:architecture-start source:ARCHITECTURE.md -->
-## Architecture
-
-Architecture not yet mapped. Follow existing patterns found in the codebase.
-<!-- GSD:architecture-end -->
-
-<!-- GSD:workflow-start source:GSD defaults -->
-## GSD Workflow Enforcement
-
-Before using Edit, Write, or other file-changing tools, start work through a GSD command so planning artifacts and execution context stay in sync.
-
-Use these entry points:
-- `/gsd:quick` for small fixes, doc updates, and ad-hoc tasks
-- `/gsd:debug` for investigation and bug fixing
-- `/gsd:execute-phase` for planned phase work
-
-Do not make direct repo edits outside a GSD workflow unless the user explicitly asks to bypass it.
-<!-- GSD:workflow-end -->
-
-
-
-<!-- GSD:profile-start -->
-## Developer Profile
-
-> Profile not yet configured. Run `/gsd:profile-user` to generate your developer profile.
-> This section is managed by `generate-claude-profile` -- do not edit manually.
-<!-- GSD:profile-end -->
+- All data crosses module boundaries as Pydantic models, never raw dicts
+- Each harness component type has a matched scanner + validator pair
+- YAML parsing uses ruamel.yaml (not PyYAML) for round-trip fidelity
+- Agent SDK `setting_sources=["project"]` for behavioral tests; SDK does NOT load AGENTS.md or memory
+- Exit codes: 0 = success, 1 = failures/errors, 2 = runtime/config errors
+- `--json` output uses Pydantic `model_dump_json()` via `print()` (not `console.print()`)
