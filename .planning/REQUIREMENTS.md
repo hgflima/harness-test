@@ -40,11 +40,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Behavioral Testing (Layer 2)
 
-- [ ] **BEHV-01**: Runner executes test prompts via Agent SDK with `setting_sources` to load harness natively
-- [ ] **BEHV-02**: Runner supports deterministic assertions: output_contains, output_not_contains, output_matches (regex), tool_called, tool_not_called, exit_code
-- [ ] **BEHV-03**: Each test runs in isolation with setup commands before and teardown commands after
-- [ ] **BEHV-04**: Runner tracks input/output tokens and estimated USD cost per test and per run
-- [ ] **BEHV-05**: Runner streams real-time pass/fail progress per test case during execution
+- [x] **BEHV-01**: Runner executes test prompts via Agent SDK with `setting_sources` to load harness natively
+- [x] **BEHV-02**: Runner supports deterministic assertions: output_contains, output_not_contains, output_matches (regex), tool_called, tool_not_called, exit_code
+- [x] **BEHV-03**: Each test runs in isolation with setup commands before and teardown commands after
+- [x] **BEHV-04**: Runner tracks input/output tokens and estimated USD cost per test and per run
+- [x] **BEHV-05**: Runner streams real-time pass/fail progress per test case during execution
 
 ### CLI Interface
 
@@ -134,11 +134,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SPEC-01 | Phase 2 | Complete |
 | SPEC-02 | Phase 2 | Complete |
 | SPEC-03 | Phase 2 | Complete |
-| BEHV-01 | Phase 2 | Pending |
-| BEHV-02 | Phase 2 | Pending |
-| BEHV-03 | Phase 2 | Pending |
-| BEHV-04 | Phase 2 | Pending |
-| BEHV-05 | Phase 2 | Pending |
+| BEHV-01 | Phase 2 | Complete |
+| BEHV-02 | Phase 2 | Complete |
+| BEHV-03 | Phase 2 | Complete |
+| BEHV-04 | Phase 2 | Complete |
+| BEHV-05 | Phase 2 | Complete |
 | CLI-01 | Phase 1 | Complete |
 | CLI-02 | Phase 2 | Pending |
 | CLI-03 | Phase 2 | Pending |
