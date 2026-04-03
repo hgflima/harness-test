@@ -1,17 +1,23 @@
 """CLI command definitions for harness-test."""
 
+import asyncio
 import json as json_lib
 import time
 from pathlib import Path
 
 import typer
 from rich.console import Console
+from rich.live import Live
 from rich.table import Table
 from rich.text import Text
 
 from harness_test.config import detect_auth, load_config, write_config
+from harness_test.models.results import RunResult, TestResult
 from harness_test.models.validation import ValidationResult
+from harness_test.runner import run_tests
+from harness_test.runner.collector import load_results
 from harness_test.scanner import scan_project
+from harness_test.spec_loader import load_all_specs
 from harness_test.validator import validate_all
 
 console = Console()
@@ -128,6 +134,7 @@ def run(
     ),
     json: bool = typer.Option(False, "--json", help="Output in JSON format"),
     verbose: bool = typer.Option(False, "-v", "--verbose", help="Show detailed output"),
+    failed: bool = typer.Option(False, "--failed", help="Re-run only previously failed tests"),
 ) -> None:
     """Run validation or tests against harness components.
 
@@ -138,11 +145,19 @@ def run(
         # Resolve project directory
         project_dir = project_dir.resolve()
 
-        # Only static layer available in Phase 1
+        # --failed implies behavioral layer
+        if failed or layer == "behavioral":
+            _run_behavioral(project_dir, json, verbose, failed)
+            return
+
+        if layer == "statistical":
+            console.print("[red]Layer 'statistical' is not yet implemented (v2).[/red]")
+            raise SystemExit(2)
+
         if layer != "static":
             console.print(
-                f"[red]Only --layer static is available in Phase 1. "
-                f"'{layer}' is not yet implemented.[/red]"
+                f"[red]Unknown layer: '{layer}'. "
+                f"Use static, behavioral, or statistical.[/red]"
             )
             raise SystemExit(2)
 
@@ -183,3 +198,166 @@ def run(
     except Exception as e:
         console.print(f"[red]Runtime error: {e}[/red]")
         raise SystemExit(2) from e
+
+
+def _build_progress_table(
+    total: int,
+    completed_results: list[TestResult],
+    current_test: str | None = None,
+) -> Table:
+    """Build a Rich Table showing per-test progress during a run."""
+    table = Table(title="Test Progress")
+    table.add_column("Test", style="cyan")
+    table.add_column("Status", width=12)
+
+    for r in completed_results:
+        if r.status == "pass":
+            status = "[green]PASS[/green]"
+        elif r.status == "fail":
+            status = "[red]FAIL[/red]"
+        elif r.status == "error":
+            status = "[yellow]ERROR[/yellow]"
+        else:
+            status = "[yellow]TIMEOUT[/yellow]"
+        table.add_row(f"{r.suite_name}::{r.name}", status)
+
+    if current_test:
+        table.add_row(current_test, "[yellow]Running...[/yellow]")
+
+    # Remaining pending slots
+    shown = len(completed_results) + (1 if current_test else 0)
+    for _ in range(total - shown):
+        table.add_row("[dim]...[/dim]", "[dim]Pending[/dim]")
+
+    passed = sum(1 for r in completed_results if r.status == "pass")
+    failed_count = sum(1 for r in completed_results if r.status != "pass")
+    table.caption = (
+        f"Running: {len(completed_results)}/{total} tests "
+        f"({passed} passed, {failed_count} failed)"
+    )
+    return table
+
+
+def _run_behavioral(
+    project_dir: Path,
+    json_mode: bool,
+    verbose: bool,
+    failed_only: bool,
+) -> None:
+    """Run behavioral tests with streaming progress (D-15 through D-18).
+
+    Loads test specs, optionally filters to previously failed tests,
+    executes via Agent SDK runner, and displays streaming progress.
+    """
+    # Verify init has been run
+    try:
+        load_config(project_dir)
+    except FileNotFoundError:
+        console.print(
+            "[red]No .harness-test/config.yaml found. "
+            "Run 'harness-test init' first.[/red]"
+        )
+        raise SystemExit(2)
+
+    # Load test specs
+    suites = load_all_specs(project_dir)
+    if not suites:
+        console.print(
+            "[red]No test specs found in .harness-test/tests/[/red]"
+        )
+        raise SystemExit(2)
+
+    # Handle --failed: filter to previously failed tests (D-14)
+    test_filter: list[str] | None = None
+    if failed_only:
+        results_dir = project_dir / ".harness-test" / "results"
+        try:
+            prev = load_results(results_dir)
+        except FileNotFoundError:
+            console.print(
+                "[red]No previous run found. "
+                "Run harness-test run first.[/red]"
+            )
+            raise SystemExit(2)
+
+        test_filter = [
+            f"{r.suite_name}::{r.name}"
+            for r in prev.results
+            if r.status in ("fail", "error", "timeout")
+        ]
+        if not test_filter:
+            console.print(
+                "[green]All tests passed in previous run. "
+                "Nothing to re-run.[/green]"
+            )
+            raise SystemExit(0)
+
+    results_dir = project_dir / ".harness-test" / "results"
+
+    # Count total tests for progress display
+    total_tests = sum(
+        1
+        for suite in suites
+        for test in suite.tests
+        if test.layer == "behavioral"
+        and (test_filter is None or f"{suite.name}::{test.name}" in test_filter)
+    )
+
+    if json_mode:
+        # D-18: JSON mode -- no Rich Live display
+        result = asyncio.run(
+            run_tests(
+                suites=suites,
+                project_dir=project_dir,
+                results_dir=results_dir,
+                on_test_complete=None,
+                test_filter=test_filter,
+            )
+        )
+        print(result.model_dump_json(indent=2))
+    else:
+        # D-15, D-16: Streaming progress with Rich Live
+        completed_results: list[TestResult] = []
+
+        def on_complete(test_result: TestResult) -> None:
+            completed_results.append(test_result)
+            if verbose:
+                # D-17: Verbose prints assertion detail
+                for ar in test_result.assertion_results:
+                    status_mark = "+" if ar.passed else "-"
+                    console.print(
+                        f"  [{status_mark}] {ar.type}: "
+                        f"expected={ar.expected}, actual={ar.actual}"
+                    )
+
+        result = asyncio.run(
+            run_tests(
+                suites=suites,
+                project_dir=project_dir,
+                results_dir=results_dir,
+                on_test_complete=on_complete,
+                test_filter=test_filter,
+            )
+        )
+
+        # Print final summary
+        s = result.summary
+        console.print()
+        if s.failed > 0 or s.errors > 0:
+            console.print(
+                f"[red]{s.total} tests: {s.passed} passed, "
+                f"{s.failed} failed, {s.errors} errors[/red]"
+            )
+        else:
+            console.print(
+                f"[green]{s.total} tests: {s.passed} passed[/green]"
+            )
+        console.print(
+            f"[dim]Cost: ${s.total_cost:.4f} | "
+            f"Tokens: {s.total_tokens:,} | "
+            f"Duration: {s.total_duration:.1f}s[/dim]"
+        )
+
+    # Exit code: 0 = all passed, 1 = failures/errors/timeouts
+    if result.summary.failed > 0 or result.summary.errors > 0 or result.summary.timeouts > 0:
+        raise SystemExit(1)

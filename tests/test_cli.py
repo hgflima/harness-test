@@ -1,14 +1,85 @@
-"""Tests for CLI init and run commands."""
+"""Tests for CLI init, run, and report commands."""
 
 import json
 from pathlib import Path
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from typer.testing import CliRunner
 
 from harness_test.main import app
+from harness_test.models.results import (
+    RunResult,
+    RunSummary,
+    TestResult,
+    TokenUsage,
+)
 
 runner = CliRunner()
+
+
+def _make_run_result(
+    passed: int = 2,
+    failed: int = 0,
+    errors: int = 0,
+) -> RunResult:
+    """Build a RunResult for test mocking."""
+    results = []
+    for i in range(passed):
+        results.append(
+            TestResult(
+                name=f"test_pass_{i}",
+                suite_name="test-suite",
+                harness="CLAUDE.md",
+                layer="behavioral",
+                status="pass",
+                usage=TokenUsage(input_tokens=100, output_tokens=50),
+                cost=0.001,
+                duration=1.0,
+            )
+        )
+    for i in range(failed):
+        results.append(
+            TestResult(
+                name=f"test_fail_{i}",
+                suite_name="test-suite",
+                harness="CLAUDE.md",
+                layer="behavioral",
+                status="fail",
+                usage=TokenUsage(input_tokens=100, output_tokens=50),
+                cost=0.001,
+                duration=1.0,
+            )
+        )
+    for i in range(errors):
+        results.append(
+            TestResult(
+                name=f"test_error_{i}",
+                suite_name="test-suite",
+                harness="CLAUDE.md",
+                layer="behavioral",
+                status="error",
+                usage=TokenUsage(input_tokens=100, output_tokens=50),
+                cost=0.001,
+                duration=1.0,
+                error_message="SDK error",
+            )
+        )
+    total = passed + failed + errors
+    return RunResult(
+        results=results,
+        summary=RunSummary(
+            total=total,
+            passed=passed,
+            failed=failed,
+            errors=errors,
+            timeouts=0,
+            total_tokens=total * 150,
+            total_cost=total * 0.001,
+            total_duration=total * 1.0,
+        ),
+        timestamp="2026-04-03T10:00:00",
+    )
 
 
 class TestCliInit:
@@ -96,14 +167,14 @@ class TestCliRun:
         assert "findings" in data
         assert "components_checked" in data
 
-    def test_run_behavioral_exits_2(self, sample_project: Path) -> None:
-        """run --layer behavioral exits 2 since only static is available."""
+    def test_run_behavioral_no_specs(self, sample_project: Path) -> None:
+        """run --layer behavioral with no specs exits 2 with 'No test specs found'."""
         runner.invoke(app, ["init", str(sample_project)])
         result = runner.invoke(
             app, ["run", str(sample_project), "--layer", "behavioral"]
         )
         assert result.exit_code == 2
-        assert "Phase 1" in result.output or "only" in result.output.lower()
+        assert "No test specs found" in result.output
 
     def test_run_without_init_exits_2(self, tmp_path: Path) -> None:
         """run without prior init exits 2 with message to run init first."""
@@ -133,3 +204,121 @@ class TestCliRun:
         assert run_result.exit_code in (0, 1)
         # Should contain summary line with component count
         assert "components" in run_result.output.lower() or "error" in run_result.output.lower()
+
+
+class TestCliBehavioral:
+    """Tests for behavioral run mode (--layer behavioral, --failed)."""
+
+    def test_run_failed_no_previous(self, sample_project: Path) -> None:
+        """run --failed with no latest.json exits 2 with 'No previous run found'."""
+        runner.invoke(app, ["init", str(sample_project)])
+        # Create a dummy test spec so it doesn't fail on "no test specs"
+        tests_dir = sample_project / ".harness-test" / "tests"
+        tests_dir.mkdir(parents=True, exist_ok=True)
+        spec = tests_dir / "claude-md.yaml"
+        spec.write_text(
+            "version: '1.0'\n"
+            "harness: CLAUDE.md\n"
+            "name: claude-md-suite\n"
+            "tests:\n"
+            "  - name: test_rules\n"
+            "    layer: behavioral\n"
+            "    prompt: 'test'\n"
+            "    assertions:\n"
+            "      - type: output_contains\n"
+            "        value: 'hello'\n"
+        )
+        result = runner.invoke(
+            app, ["run", str(sample_project), "--failed"]
+        )
+        assert result.exit_code == 2
+        assert "No previous run found" in result.output
+
+    def test_run_behavioral_json_output(self, sample_project: Path) -> None:
+        """run --layer behavioral --json outputs raw JSON with no ANSI codes."""
+        runner.invoke(app, ["init", str(sample_project)])
+        # Create a test spec
+        tests_dir = sample_project / ".harness-test" / "tests"
+        tests_dir.mkdir(parents=True, exist_ok=True)
+        spec = tests_dir / "claude-md.yaml"
+        spec.write_text(
+            "version: '1.0'\n"
+            "harness: CLAUDE.md\n"
+            "name: claude-md-suite\n"
+            "tests:\n"
+            "  - name: test_rules\n"
+            "    layer: behavioral\n"
+            "    prompt: 'test'\n"
+            "    assertions:\n"
+            "      - type: output_contains\n"
+            "        value: 'hello'\n"
+        )
+
+        mock_result = _make_run_result(passed=1)
+
+        async def mock_run_tests(**kwargs):
+            return mock_result
+
+        with patch("harness_test.cli.run_tests", side_effect=mock_run_tests):
+            result = runner.invoke(
+                app,
+                ["run", str(sample_project), "--layer", "behavioral", "--json"],
+            )
+
+        assert result.exit_code == 0
+        data = json.loads(result.output)
+        assert "results" in data
+        assert "summary" in data
+        # No ANSI codes in JSON output
+        assert "\x1b" not in result.output
+
+    def test_run_failed_all_passed(self, sample_project: Path) -> None:
+        """run --failed when all tests passed prints 'Nothing to re-run' and exits 0."""
+        runner.invoke(app, ["init", str(sample_project)])
+        # Create test spec
+        tests_dir = sample_project / ".harness-test" / "tests"
+        tests_dir.mkdir(parents=True, exist_ok=True)
+        spec = tests_dir / "claude-md.yaml"
+        spec.write_text(
+            "version: '1.0'\n"
+            "harness: CLAUDE.md\n"
+            "name: claude-md-suite\n"
+            "tests:\n"
+            "  - name: test_rules\n"
+            "    layer: behavioral\n"
+            "    prompt: 'test'\n"
+            "    assertions:\n"
+            "      - type: output_contains\n"
+            "        value: 'hello'\n"
+        )
+        # Create latest.json with all passes
+        results_dir = sample_project / ".harness-test" / "results"
+        results_dir.mkdir(parents=True, exist_ok=True)
+        all_passed = _make_run_result(passed=2, failed=0)
+        (results_dir / "latest.json").write_text(
+            all_passed.model_dump_json(indent=2)
+        )
+
+        result = runner.invoke(
+            app, ["run", str(sample_project), "--failed"]
+        )
+        assert result.exit_code == 0
+        assert "Nothing to re-run" in result.output
+
+    def test_run_statistical_exits_2(self, sample_project: Path) -> None:
+        """run --layer statistical exits 2 (not yet implemented)."""
+        runner.invoke(app, ["init", str(sample_project)])
+        result = runner.invoke(
+            app, ["run", str(sample_project), "--layer", "statistical"]
+        )
+        assert result.exit_code == 2
+        assert "not yet implemented" in result.output.lower()
+
+    def test_run_unknown_layer_exits_2(self, sample_project: Path) -> None:
+        """run --layer foobar exits 2 with unknown layer message."""
+        runner.invoke(app, ["init", str(sample_project)])
+        result = runner.invoke(
+            app, ["run", str(sample_project), "--layer", "foobar"]
+        )
+        assert result.exit_code == 2
+        assert "Unknown layer" in result.output
