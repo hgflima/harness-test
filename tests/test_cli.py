@@ -2,13 +2,14 @@
 
 import json
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
 from typer.testing import CliRunner
 
 from harness_test.main import app
 from harness_test.models.results import (
+    AssertionResult,
     RunResult,
     RunSummary,
     TestResult,
@@ -304,6 +305,138 @@ class TestCliBehavioral:
         )
         assert result.exit_code == 0
         assert "Nothing to re-run" in result.output
+
+    def test_run_behavioral_streams_progress(self, sample_project: Path) -> None:
+        """run --layer behavioral in non-JSON mode uses Live context and updates progress."""
+        runner.invoke(app, ["init", str(sample_project)])
+        # Create a test spec
+        tests_dir = sample_project / ".harness-test" / "tests"
+        tests_dir.mkdir(parents=True, exist_ok=True)
+        spec = tests_dir / "claude-md.yaml"
+        spec.write_text(
+            "version: '1.0'\n"
+            "harness: CLAUDE.md\n"
+            "name: claude-md-suite\n"
+            "tests:\n"
+            "  - name: test_rules\n"
+            "    layer: behavioral\n"
+            "    prompt: 'test'\n"
+            "    assertions:\n"
+            "      - type: output_contains\n"
+            "        value: 'hello'\n"
+        )
+
+        mock_result = _make_run_result(passed=1)
+
+        # Track the on_test_complete callback passed to run_tests
+        captured_callback = None
+
+        async def mock_run_tests(**kwargs):
+            nonlocal captured_callback
+            captured_callback = kwargs.get("on_test_complete")
+            # Simulate calling the callback with a test result
+            if captured_callback:
+                captured_callback(mock_result.results[0])
+            return mock_result
+
+        mock_live_instance = MagicMock()
+        mock_live_instance.__enter__ = MagicMock(return_value=mock_live_instance)
+        mock_live_instance.__exit__ = MagicMock(return_value=False)
+        mock_live_instance.console = MagicMock()
+
+        with (
+            patch("harness_test.cli.run_tests", side_effect=mock_run_tests),
+            patch("harness_test.cli.Live", return_value=mock_live_instance) as mock_live_cls,
+        ):
+            result = runner.invoke(
+                app,
+                ["run", str(sample_project), "--layer", "behavioral"],
+            )
+
+        # Verify Live was instantiated (context manager used)
+        mock_live_cls.assert_called_once()
+        mock_live_instance.__enter__.assert_called_once()
+        # Verify on_test_complete callback was provided
+        assert captured_callback is not None
+        # Verify live.update was called (progress table updated)
+        mock_live_instance.update.assert_called()
+
+    def test_run_behavioral_verbose_uses_live_console(self, sample_project: Path) -> None:
+        """run --layer behavioral --verbose prints assertion details via live.console.print."""
+        runner.invoke(app, ["init", str(sample_project)])
+        # Create a test spec
+        tests_dir = sample_project / ".harness-test" / "tests"
+        tests_dir.mkdir(parents=True, exist_ok=True)
+        spec = tests_dir / "claude-md.yaml"
+        spec.write_text(
+            "version: '1.0'\n"
+            "harness: CLAUDE.md\n"
+            "name: claude-md-suite\n"
+            "tests:\n"
+            "  - name: test_rules\n"
+            "    layer: behavioral\n"
+            "    prompt: 'test'\n"
+            "    assertions:\n"
+            "      - type: output_contains\n"
+            "        value: 'hello'\n"
+        )
+
+        # Create a TestResult with assertion_results
+        test_result_with_assertions = TestResult(
+            name="test_rules",
+            suite_name="claude-md-suite",
+            harness="CLAUDE.md",
+            layer="behavioral",
+            status="pass",
+            assertion_results=[
+                AssertionResult(
+                    type="output_contains",
+                    passed=True,
+                    expected="hello",
+                    actual="hello world",
+                ),
+            ],
+            usage=TokenUsage(input_tokens=100, output_tokens=50),
+            cost=0.001,
+            duration=1.0,
+        )
+        mock_result = RunResult(
+            results=[test_result_with_assertions],
+            summary=RunSummary(
+                total=1, passed=1, failed=0, errors=0, timeouts=0,
+                total_tokens=150, total_cost=0.001, total_duration=1.0,
+            ),
+            timestamp="2026-04-03T10:00:00",
+        )
+
+        async def mock_run_tests(**kwargs):
+            cb = kwargs.get("on_test_complete")
+            if cb:
+                cb(test_result_with_assertions)
+            return mock_result
+
+        mock_live_instance = MagicMock()
+        mock_live_instance.__enter__ = MagicMock(return_value=mock_live_instance)
+        mock_live_instance.__exit__ = MagicMock(return_value=False)
+        mock_live_instance.console = MagicMock()
+
+        with (
+            patch("harness_test.cli.run_tests", side_effect=mock_run_tests),
+            patch("harness_test.cli.Live", return_value=mock_live_instance),
+        ):
+            result = runner.invoke(
+                app,
+                ["run", str(sample_project), "--layer", "behavioral", "--verbose"],
+            )
+
+        # Verify verbose output was routed through live.console.print (not bare console.print)
+        mock_live_instance.console.print.assert_called()
+        # Verify the assertion detail text contains expected info
+        printed_args = [
+            str(c) for c in mock_live_instance.console.print.call_args_list
+        ]
+        printed_text = " ".join(printed_args)
+        assert "output_contains" in printed_text
 
     def test_run_statistical_exits_2(self, sample_project: Path) -> None:
         """run --layer statistical exits 2 (not yet implemented)."""
