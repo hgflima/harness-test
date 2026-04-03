@@ -12,19 +12,18 @@ Product builders can test their Claude Code harness the same way developers test
 
 ### Validated
 
-(None yet — ship to validate)
+- [x] Test spec format: YAML-based test definitions with setup/teardown, per-layer assertion types — Validated in Phase 02
+- [x] Layer 2 — Behavioral testing: execute harness via Agent SDK (primary) or CLI headless (fallback) with deterministic assertions — Validated in Phase 02
+- [x] Test runner engine: orchestrate execution across layers, stream real-time progress — Validated in Phase 02
+- [x] Report dashboard: coverage, tokens, performance metrics, trends, comparison between runs — Validated in Phase 02 (CLI report command)
 
 ### Active
 
 - [ ] Init wizard: detect Claude connectivity (subscription or API key), scan project for harness components, create config
 - [ ] Harness scanner: discover and parse CLAUDE.md, skills, hooks, subagents, AGENTS.md, memory files
 - [ ] Layer 1 — Static validation: syntax, structure, references, conflicts, duplicates (zero tokens, 100% deterministic)
-- [ ] Layer 2 — Behavioral testing: execute harness via Agent SDK (primary) or CLI headless (fallback) with deterministic assertions
 - [ ] Layer 3 — Statistical evaluation: N-run execution with pass rates, LLM-as-judge semantic assertions, confidence intervals
-- [ ] Test spec format: YAML-based test definitions with setup/teardown, per-layer assertion types
 - [ ] Test generation wizard: static analysis + Claude-powered test path proposals via TUI
-- [ ] Test runner engine: orchestrate execution across layers, stream real-time progress
-- [ ] Report dashboard: coverage, tokens, performance metrics, trends, comparison between runs
 - [ ] TUI interface: Textual-based terminal UI with screens for init, explorer, test plan, runner, report, detail
 
 ### Out of Scope
@@ -82,4 +81,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-03 after initialization*
+*Last updated: 2026-04-03 after Phase 02 completion — behavioral testing and reporting validated*
