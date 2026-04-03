@@ -9,7 +9,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Initialization
 
-- [ ] **INIT-01**: User can install and run `harness-test init` to set up testing in their project
+- [x] **INIT-01**: User can install and run `harness-test init` to set up testing in their project
 - [ ] **INIT-02**: Tool detects Claude connectivity (active subscription or API key) and configures auth
 - [ ] **INIT-03**: Tool auto-discovers all harness components (CLAUDE.md, skills, hooks, subagents, AGENTS.md, memory) in the project directory
 - [ ] **INIT-04**: Tool creates `.harness-test/config.yaml` with discovered components and default settings
@@ -21,7 +21,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **SCAN-03**: Scanner parses hooks from .claude/settings.json (script paths, event types)
 - [ ] **SCAN-04**: Scanner parses subagent configurations from .claude/agents/*.md
 - [ ] **SCAN-05**: Scanner parses AGENTS.md if present
-- [ ] **SCAN-06**: Scanner categorizes each component by required executor (SDK vs CLI) based on capability detection
+- [x] **SCAN-06**: Scanner categorizes each component by required executor (SDK vs CLI) based on capability detection
 
 ### Static Validation (Layer 1)
 
@@ -115,7 +115,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| INIT-01 | Phase 1 | Pending |
+| INIT-01 | Phase 1 | Complete |
 | INIT-02 | Phase 1 | Pending |
 | INIT-03 | Phase 1 | Pending |
 | INIT-04 | Phase 1 | Pending |
@@ -124,7 +124,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SCAN-03 | Phase 1 | Pending |
 | SCAN-04 | Phase 1 | Pending |
 | SCAN-05 | Phase 1 | Pending |
-| SCAN-06 | Phase 1 | Pending |
+| SCAN-06 | Phase 1 | Complete |
 | STAT-01 | Phase 1 | Pending |
 | STAT-02 | Phase 1 | Pending |
 | STAT-03 | Phase 1 | Pending |
