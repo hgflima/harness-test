@@ -27,12 +27,12 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Tool detects and configures auth method (subscription or API key) during init without manual configuration
   4. Each discovered component is categorized by required executor (SDK vs CLI) so downstream phases know execution constraints
   5. Static validation completes in under 30 seconds on a typical project with clear pass/fail output per component
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 01-01: TBD
-- [ ] 01-02: TBD
-- [ ] 01-03: TBD
+- [ ] 01-01-PLAN.md -- Project scaffolding, Pydantic models, scanner/validator protocols, CLI skeleton
+- [ ] 01-02-PLAN.md -- All 6 scanners, scan_project() orchestrator, auth detection, config writer, harness-test init command
+- [ ] 01-03-PLAN.md -- All validators, validate_all() orchestrator, Rich output, harness-test run --layer static command
 
 ### Phase 2: Behavioral Testing and Reporting
 **Goal**: Users can write YAML test specs, execute behavioral tests against their harness via Agent SDK, and get structured reports showing pass/fail results, assertion details, and token costs
@@ -58,5 +58,5 @@ Phases execute in numeric order: 1 -> 2
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation and Static Validation | 0/3 | Not started | - |
+| 1. Foundation and Static Validation | 0/3 | Planning complete | - |
 | 2. Behavioral Testing and Reporting | 0/3 | Not started | - |
