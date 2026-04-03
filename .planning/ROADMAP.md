@@ -47,7 +47,7 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 02-01-PLAN.md -- Pydantic models for test specs and results, YAML spec loader with validation
+- [x] 02-01-PLAN.md -- Pydantic models for test specs and results, YAML spec loader with validation
 - [ ] 02-02-PLAN.md -- Agent SDK executor, assertion evaluators, result collector, run_tests() orchestrator
 - [ ] 02-03-PLAN.md -- Reporter module, CLI run command extension with streaming/--failed, report command
 

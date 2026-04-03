@@ -34,9 +34,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Test Spec
 
-- [ ] **SPEC-01**: User can write YAML test specs defining test cases with prompts, assertions, and setup/teardown
-- [ ] **SPEC-02**: Test specs support Layer 1 (static), Layer 2 (behavioral), and Layer 3 (statistical) test types
-- [ ] **SPEC-03**: Test specs are validated via Pydantic with clear error messages for invalid definitions
+- [x] **SPEC-01**: User can write YAML test specs defining test cases with prompts, assertions, and setup/teardown
+- [x] **SPEC-02**: Test specs support Layer 1 (static), Layer 2 (behavioral), and Layer 3 (statistical) test types
+- [x] **SPEC-03**: Test specs are validated via Pydantic with clear error messages for invalid definitions
 
 ### Behavioral Testing (Layer 2)
 
@@ -131,9 +131,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | STAT-04 | Phase 1 | Complete |
 | STAT-05 | Phase 1 | Complete |
 | STAT-06 | Phase 1 | Complete |
-| SPEC-01 | Phase 2 | Pending |
-| SPEC-02 | Phase 2 | Pending |
-| SPEC-03 | Phase 2 | Pending |
+| SPEC-01 | Phase 2 | Complete |
+| SPEC-02 | Phase 2 | Complete |
+| SPEC-03 | Phase 2 | Complete |
 | BEHV-01 | Phase 2 | Pending |
 | BEHV-02 | Phase 2 | Pending |
 | BEHV-03 | Phase 2 | Pending |
