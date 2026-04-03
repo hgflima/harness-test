@@ -1,0 +1,37 @@
+[project]
+name = "harness-test"
+version = "0.1.0"
+description = "A CLI + TUI testing framework for Claude Code harness components"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "typer>=0.24",
+    "pydantic>=2.12",
+    "pydantic-settings>=2.7",
+    "ruamel.yaml>=0.19",
+    "rich>=14.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0",
+    "ruff>=0.15",
+    "pyright>=1.1",
+]
+
+[project.scripts]
+harness-test = "harness_test.main:app"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/harness_test"]
