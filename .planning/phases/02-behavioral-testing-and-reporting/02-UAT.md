@@ -1,9 +1,9 @@
 ---
-status: complete
+status: diagnosed
 phase: 02-behavioral-testing-and-reporting
 source: [02-01-SUMMARY.md, 02-02-SUMMARY.md, 02-03-SUMMARY.md]
 started: 2026-04-03T10:00:00Z
-updated: 2026-04-03T10:25:00Z
+updated: 2026-04-03T10:30:00Z
 ---
 
 ## Current Test
@@ -58,7 +58,12 @@ blocked: 0
   reason: "User reported: No streaming progress shown. _build_progress_table and Rich Live are defined but never wired into _run_behavioral. Only final summary appears."
   severity: major
   test: 3
-  root_cause: ""
-  artifacts: []
-  missing: []
-  debug_session: ""
+  root_cause: "_build_progress_table is dead code (zero call sites). _run_behavioral non-JSON branch lacks Live() context manager. on_complete callback only appends to list, never updates display."
+  artifacts:
+    - path: "src/harness_test/cli.py"
+      issue: "_build_progress_table defined at line 204 but never called. Live imported but never instantiated."
+  missing:
+    - "Wrap asyncio.run() in with Live() context manager"
+    - "In on_complete callback, call live.update(_build_progress_table(total_tests, completed_results))"
+    - "Use live.console.print() for verbose output inside Live context"
+  debug_session: ".planning/debug/no-streaming-progress-in-behavioral-runner.md"
