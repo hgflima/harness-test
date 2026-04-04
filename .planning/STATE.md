@@ -1,17 +1,17 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: MVP
-status: complete
-stopped_at: Milestone v1.0 complete
-last_updated: "2026-04-04T14:10:00.000Z"
+milestone: v2.0
+milestone_name: DSL v2 — Static Phase
+status: defining_requirements
+stopped_at: Defining requirements
+last_updated: "2026-04-04T15:00:00.000Z"
 last_activity: 2026-04-04
 progress:
-  total_phases: 2
-  completed_phases: 2
-  total_plans: 7
-  completed_plans: 7
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -21,43 +21,22 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-04)
 
 **Core value:** Product builders can test their Claude Code harness the same way developers test code: run a command, get a report, know what works and what doesn't.
-**Current focus:** Planning next milestone
+**Current focus:** Defining requirements for v2.0
 
 ## Current Position
 
-Phase: Complete
-Plan: N/A
-Status: v1.0 MVP shipped
-Last activity: 2026-04-04
-
-Progress: [██████████] 100%
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-04-04 — Milestone v2.0 started
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 7
+- Total plans completed: 7 (from v1.0)
 - Average duration: ~4min
 - Total execution time: ~29 min
-
-**By Phase:**
-
-| Phase | Plans | Total | Avg/Plan |
-|-------|-------|-------|----------|
-| Phase 01 | 3 | ~15min | ~5min |
-| Phase 02 | 4 | ~14min | ~3.5min |
-
-**Recent Trend:**
-
-| Plan | Duration | Tasks | Files |
-|------|----------|-------|-------|
-| Phase 01 P01 | 5min | 2 tasks | 14 files |
-| Phase 01 P02 | 6min | 2 tasks | 19 files |
-| Phase 01 P03 | 4min | 2 tasks | 15 files |
-| Phase 02 P01 | 3min | 2 tasks | 6 files |
-| Phase 02 P02 | 4min | 2 tasks | 9 files |
-| Phase 02 P03 | 5min | 3 tasks | 6 files |
-| Phase 02 P04 | 2min | 1 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -73,9 +52,10 @@ None.
 ### Blockers/Concerns
 
 - Agent SDK open bugs (#560 session leaks, #603 rate limit crashes, #337 hook drops) — mitigated in v1.0, monitor for v2
+- DSL base changing from YAML to JSON — migration path needed for existing v1 specs
 
 ## Session Continuity
 
 Last session: 2026-04-04
-Stopped at: Milestone v1.0 complete
+Stopped at: Defining requirements for v2.0
 Resume file: None

@@ -8,6 +8,17 @@ A CLI testing framework for Claude Code harness components (CLAUDE.md, skills, h
 
 Product builders can test their Claude Code harness the same way developers test code: run a command, get a report, know what works and what doesn't. Simplicity is the entire value proposition — if testing with this tool feels harder than testing manually, the product fails.
 
+## Current Milestone: v2.0 DSL v2 — Static Phase
+
+**Goal:** Nova DSL de testes em JSON com validação rigorosa, assertions declarativas para fase static, e wizard de geração assistida por Claude Agent SDK.
+
+**Target features:**
+- DSL v2 JSON spec parser com `phase: "static"` e assertions declarativas
+- Validação tight do JSON (schema rigoroso, rejeição de campos desconhecidos)
+- Migração dos validators v1 para funcionar sob a nova DSL JSON
+- `harness-test generate <harness-file>` — wizard assistido por Claude Agent SDK
+- Documentação completa (guia, referência, exemplos, docs para o agente)
+
 ## Requirements
 
 ### Validated
@@ -22,12 +33,11 @@ Product builders can test their Claude Code harness the same way developers test
 
 ### Active
 
-- [ ] Layer 3 — Statistical evaluation: N-run execution with pass rates, LLM-as-judge semantic assertions, confidence intervals
-- [ ] Test generation wizard: static analysis + Claude-powered test path proposals
-- [ ] TUI interface: Textual-based terminal UI with screens for init, explorer, test plan, runner, report
-- [ ] CLI headless executor: fallback for AGENTS.md and memory-dependent tests (100% fidelity)
-- [ ] A/B harness comparison: run same test suite against two harness configurations with diff report
-- [ ] Coverage mapping: show which harness components have test coverage and suggest gaps
+- [ ] DSL v2 JSON spec parser — formato `version: "2.0"`, campo `phase: "static"`, assertions declarativas
+- [ ] Validação tight do JSON — schema rigoroso com mensagens de erro claras, rejeição de campos desconhecidos
+- [ ] Migração dos validators v1 para funcionar sob a nova DSL JSON
+- [ ] `harness-test generate <harness-file>` — wizard assistido por Claude Agent SDK com documentação como base
+- [ ] Documentação completa — guia de uso, referência de assertions, exemplos de specs JSON
 
 ### Out of Scope
 
@@ -88,4 +98,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-04 after v1.0 milestone*
+*Last updated: 2026-04-04 after v2.0 milestone start*
