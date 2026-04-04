@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A CLI + TUI testing framework for Claude Code harness components (CLAUDE.md, skills, hooks, subagents, AGENTS.md). Product builders write test plans, execute harness components programmatically, and get structured reports on coverage, cost, and performance. Three testing layers — static validation (zero tokens), behavioral testing (per-test cost), and statistical evaluation (multi-run) — give progressive confidence at progressive cost.
+A CLI testing framework for Claude Code harness components (CLAUDE.md, skills, hooks, subagents, AGENTS.md). Users install, scan their project, run zero-token static validation and behavioral tests via Agent SDK, and get structured reports with pass/fail results, assertion details, and token costs. Two testing layers shipped in v1.0 — static validation (zero tokens, 100% deterministic) and behavioral testing (per-test cost, Agent SDK executor).
 
 ## Core Value
 
@@ -12,41 +12,46 @@ Product builders can test their Claude Code harness the same way developers test
 
 ### Validated
 
-- [x] Test spec format: YAML-based test definitions with setup/teardown, per-layer assertion types — Validated in Phase 02
-- [x] Layer 2 — Behavioral testing: execute harness via Agent SDK (primary) or CLI headless (fallback) with deterministic assertions — Validated in Phase 02
-- [x] Test runner engine: orchestrate execution across layers, stream real-time progress — Validated in Phase 02
-- [x] Report dashboard: coverage, tokens, performance metrics, trends, comparison between runs — Validated in Phase 02 (CLI report command)
+- ✓ Init wizard: detect Claude connectivity, scan project for harness components, create config — v1.0
+- ✓ Harness scanner: discover and parse CLAUDE.md, skills, hooks, subagents, AGENTS.md, memory files — v1.0
+- ✓ Layer 1 — Static validation: syntax, structure, references, conflicts, duplicates (zero tokens) — v1.0
+- ✓ Test spec format: YAML-based test definitions with setup/teardown, per-layer assertion types — v1.0
+- ✓ Layer 2 — Behavioral testing: execute harness via Agent SDK with deterministic assertions — v1.0
+- ✓ Test runner engine: orchestrate execution across layers, stream real-time progress — v1.0
+- ✓ Report dashboard: coverage, tokens, cost metrics per component and per run — v1.0
 
 ### Active
 
-- [ ] Init wizard: detect Claude connectivity (subscription or API key), scan project for harness components, create config
-- [ ] Harness scanner: discover and parse CLAUDE.md, skills, hooks, subagents, AGENTS.md, memory files
-- [ ] Layer 1 — Static validation: syntax, structure, references, conflicts, duplicates (zero tokens, 100% deterministic)
 - [ ] Layer 3 — Statistical evaluation: N-run execution with pass rates, LLM-as-judge semantic assertions, confidence intervals
-- [ ] Test generation wizard: static analysis + Claude-powered test path proposals via TUI
-- [ ] TUI interface: Textual-based terminal UI with screens for init, explorer, test plan, runner, report, detail
+- [ ] Test generation wizard: static analysis + Claude-powered test path proposals
+- [ ] TUI interface: Textual-based terminal UI with screens for init, explorer, test plan, runner, report
+- [ ] CLI headless executor: fallback for AGENTS.md and memory-dependent tests (100% fidelity)
+- [ ] A/B harness comparison: run same test suite against two harness configurations with diff report
+- [ ] Coverage mapping: show which harness components have test coverage and suggest gaps
 
 ### Out of Scope
 
-- CI/CD integration — post-MVP, focus on interactive use first
-- Watch mode — file-change re-runs deferred
-- Cross-model comparison — same tests against different models deferred
-- Version tracking across git commits — deferred
-- Community test library — requires user base first
+- CI/CD integration — post-MVP, focus on interactive use first; exit codes and JSON output enable compatibility
+- Watch mode — file-change re-runs deferred; token-expensive auto-reruns
+- Cross-model comparison — harness is Claude Code-specific; other models don't load CLAUDE.md
+- Version tracking across git commits — requires historical storage and diffing
+- Community test library — requires user base first; ship with examples instead
 - General-purpose AI testing — we test harness, not prompts or RAG
 - Mobile or web UI — terminal-first
+- Cloud dashboard / SaaS — 10x scope expansion; solo developer cannot sustain
+- Red teaming / security scanning — separate discipline; dilutes harness testing focus
+- HTML report export — terminal + JSON sufficient for v1
 
 ## Context
 
-- **Market timing:** "Harness engineering" emerged as a named discipline in 2026. No dedicated tool exists for holistic harness testing. Closest tools (promptfoo, DeepEval) test prompts, not agent configurations.
-- **Pain evidence:** 73% of community skills score below 60/100. 29.5% of organizations do zero agent evaluation. Developers spend ~50% of token budgets manually verifying rule compliance. ETH Zurich found developer-written context files improve performance by only 4%.
-- **Competitive gap:** No existing tool tests CLAUDE.md rule compliance, skill activation behavior, subagent delegation, hook configurations, or provides A/B harness comparison.
-- **Stack:** Python 3.12+, Typer (CLI), Textual 3.x (TUI), Claude Agent SDK (primary executor), CLI headless fallback, YAML test specs, Pydantic 2.x validation.
-- **Architecture:** Three-layer testing (static → behavioral → statistical), two executors (Agent SDK primary, CLI headless fallback), scanner/validator/generator/runner/reporter pipeline.
+Shipped v1.0 with 6,291 LOC Python across 2 phases, 7 plans, 14 tasks in 1 day.
+Tech stack: Python 3.12+, Typer (CLI), Rich (output), Pydantic 2.x (models), ruamel.yaml (specs), Claude Agent SDK (executor).
+218 tests passing. 32/32 v1 requirements satisfied. All 4 E2E flows verified.
+No dedicated harness testing tool exists in the market — closest tools (promptfoo, DeepEval) test prompts, not agent configurations.
 
 ## Constraints
 
-- **Tech stack**: Python 3.12+ with Typer + Textual + Anthropic SDK — chosen for native SDK support and TUI ecosystem
+- **Tech stack**: Python 3.12+ with Typer + Anthropic SDK — chosen for native SDK support
 - **Auth**: Must support both Claude Code subscription (Pro/Max) and API key
 - **Determinism**: Maximize deterministic execution; AI dependency only where unavoidable (test generation, semantic assertions)
 - **Solo developer**: One person building everything — scope must stay razor-focused
@@ -56,12 +61,14 @@ Product builders can test their Claude Code harness the same way developers test
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Agent SDK as primary executor | Loads harness natively via `setting_sources`, ~95% fidelity, full programmatic control | — Pending |
-| CLI headless as fallback | 100% fidelity for AGENTS.md and memory-dependent tests | — Pending |
-| Three testing layers | Progressive cost/fidelity trade-off; users choose what they need | — Pending |
-| YAML test spec format | Human-readable, easy to generate, familiar to devs | — Pending |
-| Textual for TUI | Mature Python TUI framework, async-first, rich widget library | — Pending |
-| Hybrid test generation | Static analysis extracts structure; Claude proposes intelligent test paths | — Pending |
+| Agent SDK as primary executor | Loads harness natively via `setting_sources`, ~95% fidelity, full programmatic control | ✓ Good — works reliably for all v1 behavioral tests |
+| Three testing layers | Progressive cost/fidelity trade-off; users choose what they need | ✓ Good — static + behavioral shipped; statistical deferred to v2 |
+| YAML test spec format | Human-readable, easy to generate, familiar to devs | ✓ Good — clean Pydantic validation with helpful error messages |
+| Pydantic discriminated unions | Type-safe component and assertion handling across modules | ✓ Good — consistent pattern across Phase 1 and Phase 2 |
+| Rich Live for streaming | Real-time progress display during behavioral test execution | ✓ Good — required 02-04 gap closure for proper wiring |
+| raw print() for JSON output | Avoid Rich console formatting corrupting parsable JSON | ✓ Good — JSON output remains clean for downstream consumption |
+| Textual for TUI | Mature Python TUI framework, async-first, rich widget library | — Pending (v2) |
+| CLI headless as fallback | 100% fidelity for AGENTS.md and memory-dependent tests | — Pending (v2) |
 
 ## Evolution
 
@@ -81,4 +88,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-03 after Phase 02 completion — behavioral testing and reporting validated*
+*Last updated: 2026-04-04 after v1.0 milestone*
