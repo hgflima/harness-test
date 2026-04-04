@@ -127,7 +127,7 @@ class TestCliRun:
         """run --layer static on sample project with valid harness exits 0."""
         # First init to create config
         runner.invoke(app, ["init", str(sample_project)])
-        result = runner.invoke(app, ["run", str(sample_project), "--layer", "static"])
+        result = runner.invoke(app, ["run", "static", "--project-dir", str(sample_project)])
         # May have warnings but should not have errors on the sample project
         # (sample_project has a broken @import: tools/lint.md doesn't exist)
         # So it should exit 1 due to broken import error
@@ -137,7 +137,7 @@ class TestCliRun:
         """run --layer static detects broken @import and exits 1 with error."""
         # sample_project has @tools/lint.md import but tools/lint.md doesn't exist
         runner.invoke(app, ["init", str(sample_project)])
-        result = runner.invoke(app, ["run", str(sample_project), "--layer", "static"])
+        result = runner.invoke(app, ["run", "static", "--project-dir", str(sample_project)])
         assert result.exit_code == 1
         assert "error" in result.output.lower()
 
@@ -153,41 +153,45 @@ class TestCliRun:
         settings.write_text('{"hooks": {}}')
 
         runner.invoke(app, ["init", str(tmp_path)])
-        result = runner.invoke(app, ["run", str(tmp_path), "--layer", "static"])
+        result = runner.invoke(app, ["run", "static", "--project-dir", str(tmp_path)])
         assert result.exit_code == 0
         assert "All checks passed" in result.output or "0 errors" in result.output
 
     def test_run_static_json_output(self, sample_project: Path) -> None:
-        """run --layer static --json outputs valid JSON with findings key."""
+        """run --layer static --json outputs valid JSON with legacy + static_specs keys."""
         runner.invoke(app, ["init", str(sample_project)])
         result = runner.invoke(
-            app, ["run", str(sample_project), "--layer", "static", "--json"]
+            app, ["run", "static", "--project-dir", str(sample_project), "--json"]
         )
         # Parse JSON output (may exit 1 due to findings, but output is valid JSON)
         data = json.loads(result.output)
-        assert "findings" in data
-        assert "components_checked" in data
+        # Plan 04-03 (D-19): JSON payload wraps legacy result + v2 static specs
+        assert "legacy" in data
+        assert "static_specs" in data
+        assert "findings" in data["legacy"]
+        assert "components_checked" in data["legacy"]
+        assert isinstance(data["static_specs"], list)
 
     def test_run_behavioral_no_specs(self, sample_project: Path) -> None:
         """run --layer behavioral with no specs exits 2 with 'No test specs found'."""
         runner.invoke(app, ["init", str(sample_project)])
         result = runner.invoke(
-            app, ["run", str(sample_project), "--layer", "behavioral"]
+            app, ["run", "behavioral", "--project-dir", str(sample_project)]
         )
         assert result.exit_code == 2
         assert "No test specs found" in result.output
 
     def test_run_without_init_exits_2(self, tmp_path: Path) -> None:
         """run without prior init exits 2 with message to run init first."""
-        result = runner.invoke(app, ["run", str(tmp_path), "--layer", "static"])
+        result = runner.invoke(app, ["run", "static", "--project-dir", str(tmp_path)])
         assert result.exit_code == 2
         assert "init" in result.output.lower()
 
     def test_run_help_shows_options(self) -> None:
-        """Running `harness-test run --help` shows --layer and --json options."""
+        """Running `harness-test run --help` shows layer and --json options."""
         result = runner.invoke(app, ["run", "--help"])
         assert result.exit_code == 0
-        assert "--layer" in result.output
+        assert "LAYER" in result.output or "layer" in result.output.lower()
         assert "--json" in result.output
 
     def test_e2e_init_then_run(self, sample_project: Path) -> None:
@@ -199,7 +203,7 @@ class TestCliRun:
 
         # Run
         run_result = runner.invoke(
-            app, ["run", str(sample_project), "--layer", "static"]
+            app, ["run", "static", "--project-dir", str(sample_project)]
         )
         # Should complete (exit 0 or 1 depending on findings)
         assert run_result.exit_code in (0, 1)
@@ -230,7 +234,7 @@ class TestCliBehavioral:
             "        value: 'hello'\n"
         )
         result = runner.invoke(
-            app, ["run", str(sample_project), "--failed"]
+            app, ["run", "--project-dir", str(sample_project), "--failed"]
         )
         assert result.exit_code == 2
         assert "No previous run found" in result.output
@@ -263,7 +267,7 @@ class TestCliBehavioral:
         with patch("harness_test.cli.run_tests", side_effect=mock_run_tests):
             result = runner.invoke(
                 app,
-                ["run", str(sample_project), "--layer", "behavioral", "--json"],
+                ["run", "behavioral", "--project-dir", str(sample_project), "--json"],
             )
 
         assert result.exit_code == 0
@@ -301,7 +305,7 @@ class TestCliBehavioral:
         )
 
         result = runner.invoke(
-            app, ["run", str(sample_project), "--failed"]
+            app, ["run", "--project-dir", str(sample_project), "--failed"]
         )
         assert result.exit_code == 0
         assert "Nothing to re-run" in result.output
@@ -350,7 +354,7 @@ class TestCliBehavioral:
         ):
             result = runner.invoke(
                 app,
-                ["run", str(sample_project), "--layer", "behavioral"],
+                ["run", "behavioral", "--project-dir", str(sample_project)],
             )
 
         # Verify Live was instantiated (context manager used)
@@ -426,7 +430,7 @@ class TestCliBehavioral:
         ):
             result = runner.invoke(
                 app,
-                ["run", str(sample_project), "--layer", "behavioral", "--verbose"],
+                ["run", "behavioral", "--project-dir", str(sample_project), "--verbose"],
             )
 
         # Verify verbose output was routed through live.console.print (not bare console.print)
@@ -439,19 +443,19 @@ class TestCliBehavioral:
         assert "output_contains" in printed_text
 
     def test_run_statistical_exits_2(self, sample_project: Path) -> None:
-        """run --layer statistical exits 2 (not yet implemented)."""
+        """run statistical exits 2 (not yet implemented)."""
         runner.invoke(app, ["init", str(sample_project)])
         result = runner.invoke(
-            app, ["run", str(sample_project), "--layer", "statistical"]
+            app, ["run", "statistical", "--project-dir", str(sample_project)]
         )
         assert result.exit_code == 2
         assert "not yet implemented" in result.output.lower()
 
     def test_run_unknown_layer_exits_2(self, sample_project: Path) -> None:
-        """run --layer foobar exits 2 with unknown layer message."""
+        """run foobar exits 2 with unknown layer message."""
         runner.invoke(app, ["init", str(sample_project)])
         result = runner.invoke(
-            app, ["run", str(sample_project), "--layer", "foobar"]
+            app, ["run", "foobar", "--project-dir", str(sample_project)]
         )
         assert result.exit_code == 2
         assert "Unknown layer" in result.output

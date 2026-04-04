@@ -13,12 +13,15 @@ from rich.text import Text
 
 from harness_test.config import detect_auth, load_config, write_config
 from harness_test.models.results import RunResult, TestResult
+from harness_test.models.test_spec_v2 import TestSpecV2
 from harness_test.models.validation import ValidationResult
 from harness_test.reporter import render_report
 from harness_test.runner import run_tests
 from harness_test.runner.collector import load_results
+from harness_test.runner_v2 import render_static_results, run_static_spec
+from harness_test.runner_v2.executor import StaticRunResult
 from harness_test.scanner import scan_project
-from harness_test.spec_loader import load_all_specs
+from harness_test.spec_loader import discover_test_specs, load_all_specs, load_test_spec
 from harness_test.validator import validate_all
 
 console = Console()
@@ -176,22 +179,62 @@ def run(
         start_time = time.monotonic()
         components = scan_project(project_dir)
 
-        # Run validation
-        result = validate_all(components, project_dir)
+        # Run v1 legacy validation (unchanged)
+        legacy_result = validate_all(components, project_dir)
+
+        # Discover v2 JSON specs + run static executor (Phase 4 — D-18, D-19)
+        # Loop individually to keep file paths (Pitfall 4 workaround for
+        # load_all_specs not returning paths).
+        static_run_results: list[StaticRunResult] = []
+        try:
+            spec_paths = discover_test_specs(project_dir)
+            for path in spec_paths:
+                if path.suffix.lower() != ".json":
+                    continue
+                spec = load_test_spec(path)
+                if isinstance(spec, TestSpecV2):
+                    static_run_results.append(
+                        run_static_spec(spec, path, components, project_dir)
+                    )
+        except ValueError as e:
+            # D-20: spec load / validation errors exit 2
+            console.print(f"[red]{e}[/red]")
+            raise SystemExit(2) from e
+
         elapsed = time.monotonic() - start_time
 
         # Output results
         if json:
-            print(result.model_dump_json(indent=2))
+            payload = {
+                "legacy": legacy_result.model_dump(mode="json"),
+                "static_specs": [
+                    r.model_dump(mode="json") for r in static_run_results
+                ],
+            }
+            print(json_lib.dumps(payload, indent=2, default=str))
         else:
-            render_validation_table(result, console)
+            # D-19: Legacy section first, then static specs section
+            console.print("[bold]Legacy validation[/bold]")
+            render_validation_table(legacy_result, console)
+            if static_run_results:
+                console.print()
+                console.print("[bold]Static specs[/bold]")
+                render_static_results(
+                    static_run_results, console, verbose=verbose,
+                )
 
         if verbose:
-            console.print(f"\n[dim]Validation completed in {elapsed:.2f}s[/dim]")
-            console.print(f"[dim]Components checked: {result.components_checked}[/dim]")
+            console.print(
+                f"\n[dim]Validation completed in {elapsed:.2f}s[/dim]"
+            )
+            console.print(
+                f"[dim]Components checked: "
+                f"{legacy_result.components_checked}[/dim]"
+            )
 
-        # D-11: exit codes
-        if result.has_errors:
+        # D-20: exit codes (0 all pass, 1 any failure, 2 already handled)
+        any_v2_failed = any(not r.passed for r in static_run_results)
+        if legacy_result.has_errors or any_v2_failed:
             raise SystemExit(1)
 
     except SystemExit:
