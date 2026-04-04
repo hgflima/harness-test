@@ -1,0 +1,86 @@
+# Requirements: Harness Test
+
+**Defined:** 2026-04-04
+**Core Value:** Product builders can test their Claude Code harness the same way developers test code: run a command, get a report, know what works and what doesn't.
+
+## v2.0 Requirements
+
+Requirements for DSL v2 — Static Phase milestone. Each maps to roadmap phases.
+
+### DSL Parser
+
+- [ ] **DSL-01**: User can write test specs in JSON with `version: "2.0"`, `phase: "static"`, and declarative `assert: [...]` list that the parser validates and loads
+
+### Validation
+
+- [ ] **VAL-01**: Parser rejects unknown fields in JSON spec with immediate error (Pydantic `extra="forbid"` on all models)
+- [ ] **VAL-02**: Validation errors show field path, expected type, and received value in human-readable format
+- [ ] **VAL-03**: Unknown fields suggest corrections via edit distance ("Unknown 'asert' — did you mean 'assert'?")
+
+### Bridge (Assertion → Validator)
+
+- [ ] **BRG-01**: The 6 static assertions (`imports_resolve`, `no_duplicate_rules`, `frontmatter_valid`, `scripts_exist`, `scripts_executable`, `events_recognized`) execute corresponding v1 validators via registry
+- [ ] **BRG-02**: User can filter assertions by component type via `target` field (hooks, skills, etc.)
+
+### CLI
+
+- [ ] **CLI-01**: `harness-test run static` executes JSON v2 test specs and displays per-test-case pass/fail results
+- [ ] **CLI-02**: `harness-test schema` exports the v2 models JSON Schema to stdout
+
+### Generate Wizard
+
+- [ ] **WIZ-01**: `harness-test generate <harness-file>` scans the harness, uses Agent SDK + documentation as context, and guides the user to generate a valid JSON spec
+- [ ] **WIZ-02**: `--dry-run` shows the proposed JSON without writing to disk
+
+### Documentation
+
+- [ ] **DOC-01**: Assertion reference doc with name, description, applicable component types, and JSON example for each static assertion
+- [ ] **DOC-02**: JSON Schema generated from Pydantic models serves as documentation and wizard context
+
+## Future Requirements (v2.1+)
+
+### DSL Parser
+
+- **DSL-F01**: Phased assertion namespace — each phase has its own assertion vocabulary validated at parse time
+
+### Compatibility
+
+- **COMPAT-F01**: Backward-compat v1 YAML specs running side-by-side with v2 JSON specs
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Automatic v1→v2 migration | Formats coexist by design; semantics differ between v1 layers and v2 phases |
+| YAML support for v2 DSL | JSON-only; strictness is a feature, not a bug |
+| GUI test builder | Generate wizard substitutes; scope creep |
+| Runtime assertion plugins | Existing validators cover 95% of static validation needs |
+| Inline comments in JSON | `description` fields serve the same purpose |
+| Natural language assertions | Static phase is deterministic; LLM-judge comes with compliance phase |
+| Cross-phase assertion dependencies | Phases run independently; users control order via CLI |
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| DSL-01 | — | Pending |
+| VAL-01 | — | Pending |
+| VAL-02 | — | Pending |
+| VAL-03 | — | Pending |
+| BRG-01 | — | Pending |
+| BRG-02 | — | Pending |
+| CLI-01 | — | Pending |
+| CLI-02 | — | Pending |
+| WIZ-01 | — | Pending |
+| WIZ-02 | — | Pending |
+| DOC-01 | — | Pending |
+| DOC-02 | — | Pending |
+
+**Coverage:**
+- v2.0 requirements: 12 total
+- Mapped to phases: 0
+- Unmapped: 12 ⚠️
+
+---
+*Requirements defined: 2026-04-04*
+*Last updated: 2026-04-04 after initial definition*
