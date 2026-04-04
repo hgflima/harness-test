@@ -19,8 +19,8 @@ Requirements for DSL v2 — Static Phase milestone. Each maps to roadmap phases.
 
 ### Bridge (Assertion → Validator)
 
-- [ ] **BRG-01**: The 6 static assertions (`imports_resolve`, `no_duplicate_rules`, `frontmatter_valid`, `scripts_exist`, `scripts_executable`, `events_recognized`) execute corresponding v1 validators via registry
-- [ ] **BRG-02**: User can filter assertions by component type via `target` field (hooks, skills, etc.)
+- [x] **BRG-01**: The 6 static assertions (`imports_resolve`, `no_duplicate_rules`, `frontmatter_valid`, `scripts_exist`, `scripts_executable`, `events_recognized`) execute corresponding v1 validators via registry
+- [x] **BRG-02**: User can filter assertions by component type via `target` field (hooks, skills, etc.)
 
 ### CLI
 
@@ -67,8 +67,8 @@ Requirements for DSL v2 — Static Phase milestone. Each maps to roadmap phases.
 | VAL-01 | Phase 3 | Complete |
 | VAL-02 | Phase 3 | Complete |
 | VAL-03 | Phase 3 | Complete |
-| BRG-01 | Phase 4 | Pending |
-| BRG-02 | Phase 4 | Pending |
+| BRG-01 | Phase 4 | Complete |
+| BRG-02 | Phase 4 | Complete |
 | CLI-01 | Phase 4 | Pending |
 | CLI-02 | Phase 4 | Pending |
 | WIZ-01 | Phase 6 | Pending |
