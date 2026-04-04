@@ -24,7 +24,7 @@ Requirements for DSL v2 — Static Phase milestone. Each maps to roadmap phases.
 
 ### CLI
 
-- [ ] **CLI-01**: `harness-test run static` executes JSON v2 test specs and displays per-test-case pass/fail results
+- [x] **CLI-01**: `harness-test run static` executes JSON v2 test specs and displays per-test-case pass/fail results
 - [ ] **CLI-02**: `harness-test schema` exports the v2 models JSON Schema to stdout
 
 ### Generate Wizard
@@ -69,7 +69,7 @@ Requirements for DSL v2 — Static Phase milestone. Each maps to roadmap phases.
 | VAL-03 | Phase 3 | Complete |
 | BRG-01 | Phase 4 | Complete |
 | BRG-02 | Phase 4 | Complete |
-| CLI-01 | Phase 4 | Pending |
+| CLI-01 | Phase 4 | Complete |
 | CLI-02 | Phase 4 | Pending |
 | WIZ-01 | Phase 6 | Pending |
 | WIZ-02 | Phase 6 | Pending |

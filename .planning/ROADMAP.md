@@ -48,7 +48,7 @@
   4. `harness-test schema` outputs the v2 JSON Schema to stdout
 **Plans**: 3 plans
   - [x] 04-01-PLAN.md — Registry + run_rules_filtered helper + target field validators + audit test
-  - [ ] 04-02-PLAN.md — runner_v2 executor module + StaticAssertionResult/StaticRunResult models + Rich display renderer
+  - [x] 04-02-PLAN.md — runner_v2 executor module + StaticAssertionResult/StaticRunResult models + Rich display renderer
   - [ ] 04-03-PLAN.md — CLI integration: run static v2 dispatch + schema command registration
 
 ### Phase 5: Documentation
