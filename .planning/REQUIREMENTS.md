@@ -9,13 +9,13 @@ Requirements for DSL v2 — Static Phase milestone. Each maps to roadmap phases.
 
 ### DSL Parser
 
-- [ ] **DSL-01**: User can write test specs in JSON with `version: "2.0"`, `phase: "static"`, and declarative `assert: [...]` list that the parser validates and loads
+- [x] **DSL-01**: User can write test specs in JSON with `version: "2.0"`, `phase: "static"`, and declarative `assert: [...]` list that the parser validates and loads
 
 ### Validation
 
-- [ ] **VAL-01**: Parser rejects unknown fields in JSON spec with immediate error (Pydantic `extra="forbid"` on all models)
-- [ ] **VAL-02**: Validation errors show field path, expected type, and received value in human-readable format
-- [ ] **VAL-03**: Unknown fields suggest corrections via edit distance ("Unknown 'asert' — did you mean 'assert'?")
+- [x] **VAL-01**: Parser rejects unknown fields in JSON spec with immediate error (Pydantic `extra="forbid"` on all models)
+- [x] **VAL-02**: Validation errors show field path, expected type, and received value in human-readable format
+- [x] **VAL-03**: Unknown fields suggest corrections via edit distance ("Unknown 'asert' — did you mean 'assert'?")
 
 ### Bridge (Assertion → Validator)
 
@@ -63,10 +63,10 @@ Requirements for DSL v2 — Static Phase milestone. Each maps to roadmap phases.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DSL-01 | Phase 3 | Pending |
-| VAL-01 | Phase 3 | Pending |
-| VAL-02 | Phase 3 | Pending |
-| VAL-03 | Phase 3 | Pending |
+| DSL-01 | Phase 3 | Complete |
+| VAL-01 | Phase 3 | Complete |
+| VAL-02 | Phase 3 | Complete |
+| VAL-03 | Phase 3 | Complete |
 | BRG-01 | Phase 4 | Pending |
 | BRG-02 | Phase 4 | Pending |
 | CLI-01 | Phase 4 | Pending |

@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: DSL v2 — Static Phase
-status: planning
-stopped_at: Phase 3 context gathered
-last_updated: "2026-04-04T21:36:35.825Z"
-last_activity: 2026-04-04 — Roadmap created for v2.0 milestone
+status: executing
+stopped_at: Completed 03-01-PLAN.md
+last_updated: "2026-04-04T22:19:24.309Z"
+last_activity: 2026-04-04
 progress:
   total_phases: 4
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 2
+  completed_plans: 1
   percent: 0
 ---
 
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-04)
 
 **Core value:** Product builders can test their Claude Code harness the same way developers test code: run a command, get a report, know what works and what doesn't.
-**Current focus:** Phase 3 — DSL v2 Models & Spec Loading
+**Current focus:** Phase 03 — dsl-v2-models-spec-loading
 
 ## Current Position
 
-Phase: 3 of 6 (DSL v2 Models & Spec Loading) — first phase of v2.0 milestone
-Plan: —
-Status: Ready to plan
-Last activity: 2026-04-04 — Roadmap created for v2.0 milestone
+Phase: 03 (dsl-v2-models-spec-loading) — EXECUTING
+Plan: 2 of 2
+Status: Ready to execute
+Last activity: 2026-04-04
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -49,6 +49,9 @@ See milestone archive at .planning/milestones/v1.0-ROADMAP.md for full v1.0 deci
 
 - v2.0 roadmap: 4 phases (coarse granularity), research's 7 phases compressed to 4 by merging models+spec-loading and bridge+CLI
 - v2.0 roadmap: docs phase before wizard phase so documentation serves as wizard system prompt context
+- [Phase 03]: soft_wrap=True on Rich Console keeps long file paths on one logical line (error formatter)
+- [Phase 03]: Re-exported DISCRIMINATOR_TAGS and STATIC_ASSERTION_BY_TAG from harness_test.models so models + error formatter share a single source of truth
+- [Phase 03]: Tests assert on specific Pydantic error type codes (extra_forbidden, literal_error, missing) rather than generic ValidationError so strict-validation regressions cannot hide
 
 ### Pending Todos
 
@@ -61,6 +64,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-04T21:36:35.824Z
-Stopped at: Phase 3 context gathered
-Resume file: .planning/phases/03-dsl-v2-models-spec-loading/03-CONTEXT.md
+Last session: 2026-04-04T22:19:24.307Z
+Stopped at: Completed 03-01-PLAN.md
+Resume file: None
