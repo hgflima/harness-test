@@ -4,7 +4,7 @@ milestone: v2.0
 milestone_name: DSL v2 — Static Phase
 status: verifying
 stopped_at: Completed 03-02-PLAN.md
-last_updated: "2026-04-04T22:26:46.134Z"
+last_updated: "2026-04-04T22:32:11.451Z"
 last_activity: 2026-04-04
 progress:
   total_phases: 4
@@ -25,8 +25,8 @@ See: .planning/PROJECT.md (updated 2026-04-04)
 
 ## Current Position
 
-Phase: 03 (dsl-v2-models-spec-loading) — EXECUTING
-Plan: 2 of 2
+Phase: 4
+Plan: Not started
 Status: Phase complete — ready for verification
 Last activity: 2026-04-04
 
