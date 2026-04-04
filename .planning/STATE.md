@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: DSL v2 — Static Phase
-status: executing
-stopped_at: Completed 04-02-PLAN.md
-last_updated: "2026-04-04T23:31:13.582Z"
+status: verifying
+stopped_at: Completed 04-03-PLAN.md
+last_updated: "2026-04-04T23:38:15.803Z"
 last_activity: 2026-04-04
 progress:
   total_phases: 4
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 5
-  completed_plans: 4
+  completed_plans: 5
   percent: 25
 ---
 
@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-04-04)
 
 Phase: 04 (static-execution-bridge-cli) — EXECUTING
 Plan: 3 of 3
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-04-04
 
-Progress: [█████░░░░░░░░░░░░░░░] 1/4 phases (25%)
+Progress: [██████████░░░░░░░░░░] 2/4 phases (50%)
 
 ## Performance Metrics
 
@@ -61,6 +61,9 @@ See milestone archive at .planning/milestones/v1.0-ROADMAP.md for full v1.0 deci
 - [Phase 04]: Plan 04-02: Used PEP 562 __getattr__ lazy re-exports in runner_v2/__init__.py and models/__init__.py to break circular import between runner_v2.executor and models.test_spec_v2
 - [Phase 04]: Plan 04-02: run_static_spec is sync (D-06) — static validation is CPU-bound, uses time.monotonic for duration
 - [Phase 04]: Plan 04-02: FAIL finding details render AFTER table body as free-form indented lines to preserve table column alignment
+- [Phase 04-static-execution-bridge-cli]: Plan 04-03: schema command uses bare print() not console.print() per CLAUDE.md convention (JSON pipe-safety)
+- [Phase 04-static-execution-bridge-cli]: Plan 04-03: discover_test_specs + load_test_spec loop (not load_all_specs) preserves file paths for StaticRunResult.spec_file (Pitfall 4 workaround)
+- [Phase 04-static-execution-bridge-cli]: Plan 04-03: run static --json now wraps {legacy, static_specs} per D-19 (breaking contract change vs v1)
 
 ### Pending Todos
 
@@ -73,6 +76,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-04T23:31:13.580Z
-Stopped at: Completed 04-02-PLAN.md
+Last session: 2026-04-04T23:37:54.951Z
+Stopped at: Completed 04-03-PLAN.md
 Resume file: None

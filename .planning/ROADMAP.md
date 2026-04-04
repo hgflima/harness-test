@@ -18,7 +18,7 @@
 ### v2.0 DSL v2 — Static Phase
 
 - [ ] **Phase 3: DSL v2 Models & Spec Loading** - Pydantic v2 models with strict validation, JSON spec parser, version-dispatched spec loader
-- [ ] **Phase 4: Static Execution Bridge & CLI** - Assertion-to-validator registry, run static with v2 specs, schema export command
+- [x] **Phase 4: Static Execution Bridge & CLI** - Assertion-to-validator registry, run static with v2 specs, schema export command
 - [ ] **Phase 5: Documentation** - Assertion reference and JSON Schema documentation for humans and wizard context
 - [ ] **Phase 6: Generate Wizard** - Agent SDK-powered spec generation with dry-run and validation loop
 
@@ -49,7 +49,7 @@
 **Plans**: 3 plans
   - [x] 04-01-PLAN.md — Registry + run_rules_filtered helper + target field validators + audit test
   - [x] 04-02-PLAN.md — runner_v2 executor module + StaticAssertionResult/StaticRunResult models + Rich display renderer
-  - [ ] 04-03-PLAN.md — CLI integration: run static v2 dispatch + schema command registration
+  - [x] 04-03-PLAN.md — CLI integration: run static v2 dispatch + schema command registration
 
 ### Phase 5: Documentation
 **Goal**: Complete assertion reference and schema documentation that serves both human readers and the generate wizard's system prompt
@@ -80,6 +80,6 @@
 | 1. Foundation and Static Validation | v1.0 | 3/3 | Complete | 2026-04-03 |
 | 2. Behavioral Testing and Reporting | v1.0 | 4/4 | Complete | 2026-04-03 |
 | 3. DSL v2 Models & Spec Loading | v2.0 | 2/2 | Complete | 2026-04-04 |
-| 4. Static Execution Bridge & CLI | v2.0 | 0/3 | Not started | - |
+| 4. Static Execution Bridge & CLI | v2.0 | 3/3 | Complete | 2026-04-04 |
 | 5. Documentation | v2.0 | 0/0 | Not started | - |
 | 6. Generate Wizard | v2.0 | 0/0 | Not started | - |
