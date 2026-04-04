@@ -66,19 +66,23 @@ def test_spec_with_all_six_assertion_types_parses() -> None:
 
 
 def test_assertion_accepts_optional_target_list() -> None:
-    """Test 3: Each assertion class accepts optional target=['hooks'] (D-17, D-18)."""
+    """Test 3: Each assertion class accepts optional target=[...] (D-17, D-18).
+
+    Target values must be valid component_type literals for the assertion's
+    registry entry (enforced by Task 3 @field_validator("target")).
+    """
     spec = TestSpecV2.model_validate(
         {
             "version": "2.0",
             "phase": "static",
             "assert": [
-                {"type": "imports_resolve", "target": ["hooks"]},
-                {"type": "scripts_exist", "target": ["hooks", "subagents"]},
+                {"type": "imports_resolve", "target": ["claude_md"]},
+                {"type": "frontmatter_valid", "target": ["skill", "subagent"]},
             ],
         }
     )
-    assert spec.assert_[0].target == ["hooks"]
-    assert spec.assert_[1].target == ["hooks", "subagents"]
+    assert spec.assert_[0].target == ["claude_md"]
+    assert spec.assert_[1].target == ["skill", "subagent"]
 
 
 def test_assertion_target_defaults_to_none() -> None:
@@ -320,3 +324,174 @@ def test_static_assertion_by_tag_maps_to_classes() -> None:
     assert (
         STATIC_ASSERTION_BY_TAG["events_recognized"] is EventsRecognizedAssertion
     )
+
+
+# ---------------------------------------------------------------------------
+# Task 3 (04-01): target field validators (BRG-02, D-09/D-10/D-11/D-12)
+# ---------------------------------------------------------------------------
+
+
+def test_imports_resolve_target_none_validates() -> None:
+    """D-09: target=None validates."""
+    a = ImportsResolveAssertion(target=None)
+    assert a.target is None
+
+
+def test_imports_resolve_target_omitted_validates() -> None:
+    """D-09: omitted target defaults to None and validates."""
+    a = ImportsResolveAssertion()
+    assert a.target is None
+
+
+def test_imports_resolve_target_valid_subset_validates() -> None:
+    """target=['claude_md'] is a subset of the registry entry for imports_resolve."""
+    a = ImportsResolveAssertion(target=["claude_md"])
+    assert a.target == ["claude_md"]
+
+
+def test_imports_resolve_target_invalid_type_rejected() -> None:
+    """D-10/D-11: target=['hook'] is outside registry for imports_resolve."""
+    import pytest
+
+    with pytest.raises(ValidationError) as exc_info:
+        ImportsResolveAssertion(target=["hook"])
+    msg = str(exc_info.value)
+    assert "hook" in msg
+    assert "imports_resolve" in msg
+
+
+def test_imports_resolve_target_empty_list_rejected() -> None:
+    """D-12: target=[] is rejected — must omit the field instead."""
+    import pytest
+
+    with pytest.raises(ValidationError) as exc_info:
+        ImportsResolveAssertion(target=[])
+    msg = str(exc_info.value).lower()
+    assert "omit" in msg or "empty" in msg
+
+
+def test_frontmatter_valid_target_skill_validates() -> None:
+    a = FrontmatterValidAssertion(target=["skill"])
+    assert a.target == ["skill"]
+
+
+def test_frontmatter_valid_target_subagent_validates() -> None:
+    a = FrontmatterValidAssertion(target=["subagent"])
+    assert a.target == ["subagent"]
+
+
+def test_frontmatter_valid_target_both_validates() -> None:
+    a = FrontmatterValidAssertion(target=["skill", "subagent"])
+    assert a.target == ["skill", "subagent"]
+
+
+def test_frontmatter_valid_target_hook_rejected() -> None:
+    import pytest
+
+    with pytest.raises(ValidationError) as exc_info:
+        FrontmatterValidAssertion(target=["hook"])
+    msg = str(exc_info.value)
+    assert "hook" in msg
+    assert "frontmatter_valid" in msg
+
+
+def test_frontmatter_valid_target_memory_rejected() -> None:
+    """memory IS a valid component_type but NOT in frontmatter_valid's set."""
+    import pytest
+
+    with pytest.raises(ValidationError) as exc_info:
+        FrontmatterValidAssertion(target=["memory"])
+    msg = str(exc_info.value)
+    assert "memory" in msg
+    assert "frontmatter_valid" in msg
+
+
+def test_scripts_exist_target_hook_validates() -> None:
+    a = ScriptsExistAssertion(target=["hook"])
+    assert a.target == ["hook"]
+
+
+def test_scripts_executable_target_hook_validates() -> None:
+    a = ScriptsExecutableAssertion(target=["hook"])
+    assert a.target == ["hook"]
+
+
+def test_events_recognized_target_hook_validates() -> None:
+    a = EventsRecognizedAssertion(target=["hook"])
+    assert a.target == ["hook"]
+
+
+def test_no_duplicate_rules_target_claude_md_validates() -> None:
+    a = NoDuplicateRulesAssertion(target=["claude_md"])
+    assert a.target == ["claude_md"]
+
+
+def test_no_duplicate_rules_target_skill_rejected() -> None:
+    import pytest
+
+    with pytest.raises(ValidationError) as exc_info:
+        NoDuplicateRulesAssertion(target=["skill"])
+    msg = str(exc_info.value)
+    assert "skill" in msg
+    assert "no_duplicate_rules" in msg
+
+
+def test_target_error_mentions_invalid_value_and_allowed_set() -> None:
+    """The ValidationError mentions the bad value and the allowed set."""
+    import pytest
+
+    with pytest.raises(ValidationError) as exc_info:
+        ImportsResolveAssertion(target=["hook"])
+    msg = str(exc_info.value)
+    assert "hook" in msg
+    assert "claude_md" in msg  # allowed set
+
+
+def test_target_rejected_via_test_spec_v2_model_validate() -> None:
+    """Invalid target rejected when routed through TestSpecV2.model_validate."""
+    import pytest
+
+    with pytest.raises(ValidationError):
+        TestSpecV2.model_validate(
+            {
+                "version": "2.0",
+                "phase": "static",
+                "assert": [{"type": "imports_resolve", "target": ["hook"]}],
+            }
+        )
+
+
+def test_empty_target_rejected_via_test_spec_v2_model_validate() -> None:
+    import pytest
+
+    with pytest.raises(ValidationError):
+        TestSpecV2.model_validate(
+            {
+                "version": "2.0",
+                "phase": "static",
+                "assert": [{"type": "imports_resolve", "target": []}],
+            }
+        )
+
+
+def test_target_error_flows_through_format_v2_errors(tmp_path) -> None:
+    """Pydantic target error flows through Phase 3 format_v2_errors unchanged."""
+    import pytest
+
+    from harness_test.spec_loader_v2.errors import format_v2_errors
+
+    try:
+        TestSpecV2.model_validate(
+            {
+                "version": "2.0",
+                "phase": "static",
+                "assert": [{"type": "imports_resolve", "target": ["hook"]}],
+            }
+        )
+    except ValidationError as e:
+        output = format_v2_errors(e, tmp_path / "spec.json")
+        # Discriminator tag "imports_resolve" stripped per Phase 3 format_loc
+        assert "assert[0].target" in output
+        assert "imports_resolve.target" not in output
+    else:
+        pytest.fail("Expected ValidationError")

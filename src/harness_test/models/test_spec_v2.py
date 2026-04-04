@@ -11,7 +11,9 @@ v1 models in test_spec.py remain UNTOUCHED per D-15.
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from harness_test.runner_v2.registry import ASSERTION_REGISTRY
 
 
 # ---------------------------------------------------------------------------
@@ -27,6 +29,26 @@ class ImportsResolveAssertion(BaseModel):
     type: Literal["imports_resolve"] = "imports_resolve"
     target: list[str] | None = None
 
+    @field_validator("target", mode="after")
+    @classmethod
+    def _validate_target(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return v
+        if len(v) == 0:
+            raise ValueError(
+                "target must not be empty — omit the field instead "
+                "to mean 'all applicable'"
+            )
+        assertion_tag = cls.model_fields["type"].default
+        allowed = ASSERTION_REGISTRY[assertion_tag].component_types
+        invalid = [t for t in v if t not in allowed]
+        if invalid:
+            raise ValueError(
+                f"target values {invalid!r} not valid for "
+                f"'{assertion_tag}'. Allowed: {sorted(allowed)}"
+            )
+        return v
+
 
 class NoDuplicateRulesAssertion(BaseModel):
     """Assert that no duplicate rule IDs exist across components."""
@@ -34,6 +56,26 @@ class NoDuplicateRulesAssertion(BaseModel):
     model_config = ConfigDict(extra="forbid")
     type: Literal["no_duplicate_rules"] = "no_duplicate_rules"
     target: list[str] | None = None
+
+    @field_validator("target", mode="after")
+    @classmethod
+    def _validate_target(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return v
+        if len(v) == 0:
+            raise ValueError(
+                "target must not be empty — omit the field instead "
+                "to mean 'all applicable'"
+            )
+        assertion_tag = cls.model_fields["type"].default
+        allowed = ASSERTION_REGISTRY[assertion_tag].component_types
+        invalid = [t for t in v if t not in allowed]
+        if invalid:
+            raise ValueError(
+                f"target values {invalid!r} not valid for "
+                f"'{assertion_tag}'. Allowed: {sorted(allowed)}"
+            )
+        return v
 
 
 class FrontmatterValidAssertion(BaseModel):
@@ -43,6 +85,26 @@ class FrontmatterValidAssertion(BaseModel):
     type: Literal["frontmatter_valid"] = "frontmatter_valid"
     target: list[str] | None = None
 
+    @field_validator("target", mode="after")
+    @classmethod
+    def _validate_target(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return v
+        if len(v) == 0:
+            raise ValueError(
+                "target must not be empty — omit the field instead "
+                "to mean 'all applicable'"
+            )
+        assertion_tag = cls.model_fields["type"].default
+        allowed = ASSERTION_REGISTRY[assertion_tag].component_types
+        invalid = [t for t in v if t not in allowed]
+        if invalid:
+            raise ValueError(
+                f"target values {invalid!r} not valid for "
+                f"'{assertion_tag}'. Allowed: {sorted(allowed)}"
+            )
+        return v
+
 
 class ScriptsExistAssertion(BaseModel):
     """Assert that all script references point to existing files."""
@@ -50,6 +112,26 @@ class ScriptsExistAssertion(BaseModel):
     model_config = ConfigDict(extra="forbid")
     type: Literal["scripts_exist"] = "scripts_exist"
     target: list[str] | None = None
+
+    @field_validator("target", mode="after")
+    @classmethod
+    def _validate_target(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return v
+        if len(v) == 0:
+            raise ValueError(
+                "target must not be empty — omit the field instead "
+                "to mean 'all applicable'"
+            )
+        assertion_tag = cls.model_fields["type"].default
+        allowed = ASSERTION_REGISTRY[assertion_tag].component_types
+        invalid = [t for t in v if t not in allowed]
+        if invalid:
+            raise ValueError(
+                f"target values {invalid!r} not valid for "
+                f"'{assertion_tag}'. Allowed: {sorted(allowed)}"
+            )
+        return v
 
 
 class ScriptsExecutableAssertion(BaseModel):
@@ -59,6 +141,26 @@ class ScriptsExecutableAssertion(BaseModel):
     type: Literal["scripts_executable"] = "scripts_executable"
     target: list[str] | None = None
 
+    @field_validator("target", mode="after")
+    @classmethod
+    def _validate_target(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return v
+        if len(v) == 0:
+            raise ValueError(
+                "target must not be empty — omit the field instead "
+                "to mean 'all applicable'"
+            )
+        assertion_tag = cls.model_fields["type"].default
+        allowed = ASSERTION_REGISTRY[assertion_tag].component_types
+        invalid = [t for t in v if t not in allowed]
+        if invalid:
+            raise ValueError(
+                f"target values {invalid!r} not valid for "
+                f"'{assertion_tag}'. Allowed: {sorted(allowed)}"
+            )
+        return v
+
 
 class EventsRecognizedAssertion(BaseModel):
     """Assert that all hook events are recognized Claude Code event names."""
@@ -66,6 +168,26 @@ class EventsRecognizedAssertion(BaseModel):
     model_config = ConfigDict(extra="forbid")
     type: Literal["events_recognized"] = "events_recognized"
     target: list[str] | None = None
+
+    @field_validator("target", mode="after")
+    @classmethod
+    def _validate_target(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return v
+        if len(v) == 0:
+            raise ValueError(
+                "target must not be empty — omit the field instead "
+                "to mean 'all applicable'"
+            )
+        assertion_tag = cls.model_fields["type"].default
+        allowed = ASSERTION_REGISTRY[assertion_tag].component_types
+        invalid = [t for t in v if t not in allowed]
+        if invalid:
+            raise ValueError(
+                f"target values {invalid!r} not valid for "
+                f"'{assertion_tag}'. Allowed: {sorted(allowed)}"
+            )
+        return v
 
 
 StaticAssertion = Annotated[
