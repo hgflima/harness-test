@@ -129,18 +129,18 @@ def init(
 
 
 def run(
-    project_dir: Path = typer.Argument(Path("."), help="Project root directory"),
-    layer: str = typer.Option(
-        "static", "--layer", "-l", help="Test layer to run (static, behavioral, statistical)"
+    layer: str = typer.Argument(
+        "static", help="Test layer to run (static, behavioral, statistical)"
     ),
+    project_dir: Path = typer.Option(Path("."), "--project-dir", "-d", help="Project root directory"),
     json: bool = typer.Option(False, "--json", help="Output in JSON format"),
     verbose: bool = typer.Option(False, "-v", "--verbose", help="Show detailed output"),
     failed: bool = typer.Option(False, "--failed", help="Re-run only previously failed tests"),
 ) -> None:
     """Run validation or tests against harness components.
 
-    By default runs static validation (zero token cost). Use --layer to select
-    a different testing layer.
+    By default runs static validation (zero token cost). Specify a layer as
+    the first argument (static, behavioral, statistical).
     """
     try:
         # Resolve project directory
@@ -412,3 +412,20 @@ def report(
     except Exception as e:
         console.print(f"[red]Runtime error: {e}[/red]")
         raise SystemExit(2) from e
+
+
+def schema() -> None:
+    """Export the v2 JSON Schema for test specs to stdout.
+
+    Usage: harness-test schema > schema.json
+
+    The emitted schema is suitable for IDE integration (VSCode, JSON
+    Schema Store) and for the generate wizard (Phase 6) to use as
+    system-prompt context (D-22). No arguments — the schema is the
+    whole contract.
+    """
+    from harness_test.models.test_spec_v2 import TestSpecV2
+
+    schema_dict = TestSpecV2.model_json_schema(mode="validation")
+    # CLAUDE.md: JSON output uses print() not console.print()
+    print(json_lib.dumps(schema_dict, indent=2))
