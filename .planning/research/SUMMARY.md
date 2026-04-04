@@ -1,191 +1,213 @@
 # Project Research Summary
 
-**Project:** Harness Test
-**Domain:** CLI + TUI testing framework for Claude Code harness components
-**Researched:** 2026-04-03
+**Project:** harness-test v2.0 — DSL v2 Static Phase
+**Domain:** JSON-based test DSL with strict schema validation and LLM-assisted spec generation
+**Researched:** 2026-04-04
 **Confidence:** HIGH
 
 ## Executive Summary
 
-Harness Test is a first-mover tool in a newly named discipline: "harness engineering" for Claude Code. No existing tool tests CLAUDE.md rule compliance, skill activation, hook firing, subagent delegation, and AGENTS.md behavior as an integrated system. The closest competitors (promptfoo, DeepEval) target prompt evaluation, not agent configuration testing. The recommended approach is a three-layer testing model (static validation at zero cost, behavioral testing via Agent SDK, statistical evaluation with N-run aggregation) delivered through a Typer CLI with an optional Textual TUI. The stack is well-established, all primary dependencies are actively maintained, and the Claude Agent SDK provides the native harness loading needed to execute tests at ~95% real-world fidelity.
+The v2.0 milestone extends harness-test with a JSON-native test DSL (`version: "2.0"`) that introduces `phase: "static"` routing, strict schema validation via Pydantic `extra="forbid"`, and a `harness-test generate` wizard powered by the Agent SDK. The core insight across all research: this is almost entirely an integration and wiring problem, not a greenfield build. Zero new pip dependencies are required. The six static assertion types map directly to the five existing validators, the wizard reuses the Agent SDK already in use by the behavioral runner, and the new models are additive alongside — not replacing — the v1 YAML models. The entire implementation strategy is "bridge and filter, not rewrite."
 
-The single most important architectural decision is build order. The architecture defines a rich system (scanner, validator, generator, runner, reporter, TUI, six screens, ten widgets), but this is a solo-developer project. Research shows that three or more setup steps drops adoption to near zero, and that tools die from scope explosion before they ever ship. The strict dependency-ordered build path must gate each phase behind a shippable, standalone deliverable: static validation first (zero tokens, immediate value), then behavioral testing (the actual core product), then statistical evaluation and the TUI as post-validation investments.
+The recommended approach is to build in strict dependency order: foundation models first, then the spec loader, then the DSL static execution bridge, then CLI routing, then the generate wizard, and finally documentation. The most critical architectural decision is treating validators as the execution engine and DSL assertions as the declarative interface — specifically, `dsl_static.py` calls `validate_all()` once and filters findings by rule ID rather than reimplementing validation logic. This preserves the existing validator code as the single source of truth. The generate wizard should use `query()` with `setting_sources=[]` rather than `ClaudeSDKClient`, keeping sessions stateless and avoiding the session isolation issues documented in SDK Issue #560.
 
-The primary risks are the Agent SDK fidelity gap (AGENTS.md and memory files are CLI-only, silently uncovered), LLM judge unreliability in Layer 3, and the temptation to over-invest in Layer 1 static validation at the expense of Layer 2 behavioral testing. All three risks are tractable if addressed architecturally from the start: the scanner must categorize components by required executor, Layer 1 must be positioned as "pre-flight check" not "the product," and behavioral testing must ship and become the development focus before any TUI or statistical work begins.
+The key risk is correctness during the backward-compat transition: the `layer` vs `phase` field rename, version routing, and `extra="forbid"` scope must all be handled precisely or existing v1 YAML specs will silently break. Research identified 10 concrete pitfalls — 7 of which must be addressed in Phase 1 (foundation models). The mitigation is an explicit version dispatcher function in `spec_loader.py` rather than a Pydantic discriminated union on the `version` field, combined with separate v1 and v2 model files that never merge. These decisions are low-cost to make correctly up front and high-cost to fix after shipping.
 
 ## Key Findings
 
 ### Recommended Stack
 
-The stack is mature and tightly integrated. Python 3.12+ is required by the Claude Agent SDK (>=3.10 minimum, 3.12 recommended for TaskGroup and ExceptionGroup improvements). The `claude-agent-sdk` package is the central technology — it provides the `query()` async iterator with `setting_sources=["project"]` that loads CLAUDE.md, skills, and hooks natively, enabling ~95% fidelity to real Claude Code execution without building a custom tool loop. All other dependencies are standard, well-maintained choices for 2025-2026 Python development. The critical correction from research: imports come from `claude_agent_sdk` (not `anthropic`), and the deprecated `claude-code-sdk` package must never be used.
+The v2.0 DSL Static Phase requires no new pip dependencies. Every capability needed is already available through the existing stack. Pydantic 2.12.5 provides `ConfigDict(strict=True, extra='forbid')` for tight validation, `Field(alias=...)` for the `assert` keyword collision, and `model_json_schema()` for schema export. Claude Agent SDK 0.1.55 provides the `query()` one-shot pattern for the generate wizard. The stdlib `json` module handles JSON file loading. The work is entirely in how these are used, not in adding new tools.
+
+See [STACK.md](STACK.md) for the full stack analysis including the dependency rejection rationale.
 
 **Core technologies:**
-- `claude-agent-sdk >=0.1.55`: Primary test executor — provides native harness loading via `setting_sources`, async `query()`, full tool execution, bounded by `max_turns` and `max_budget_usd`
-- `Typer >=0.24`: CLI framework — type-hint driven, auto-generates help, zero boilerplate for subcommands; wraps Click internally
-- `Textual >=8.0`: TUI framework — production-stable, async-first, CSS-like styling, built-in `app.run_test()` for TUI testing; deferred to Phase 4
-- `Pydantic >=2.12`: Data validation — discriminated unions for assertion type dispatch, Rust-powered core, excellent error messages for invalid test specs
-- `ruamel.yaml >=0.19`: YAML parsing — YAML 1.2 compliant, preserves comments on round-trip (critical when `generate` writes specs users then hand-edit)
-- `anyio >=4.13`: Async concurrency — use `TaskGroup` for parallel test execution, `CapacityLimiter` for rate-limit-aware concurrency
-- `scipy >=1.14`: Statistical computations (Layer 3 only) — `scipy.stats.t.interval()` for confidence intervals, Wilson score for small N
-- `uv >=0.11`: Package manager — 10-100x faster than pip, reproducible builds via `uv.lock`, standard for new Python projects in 2026
+- `pydantic 2.12.5`: DSL v2 model validation — `ConfigDict(strict=True, extra="forbid")` for tight schema enforcement, discriminated unions for phase/assertion routing
+- `claude-agent-sdk 0.1.55`: Generate wizard — `query()` one-shot pattern (not `ClaudeSDKClient`) for stateless spec generation
+- `ruamel.yaml 0.19.1`: Backward compatibility — continues loading v1 YAML specs unchanged
+- `json` (stdlib): v2 JSON spec parsing — standard `json.load()`, no new package
+- `difflib.get_close_matches()` (stdlib): Typo-aware error messages — suggests correct assertion names on unknown field errors
+
+**Critical version notes:**
+- Pydantic `extra="forbid"` requires explicit setting on EVERY model in the hierarchy (does not inherit)
+- `Field(alias="assert")` requires `populate_by_name=True` in `model_config` to avoid "extra field" errors on Python-side construction
 
 ### Expected Features
 
-The competitive landscape is clear: no existing tool tests the full Claude Code harness as an integrated system. Every competitor covers a narrow slice (cclint = CLAUDE.md structure, cc-plugin-eval = plugin triggering, caliber-ai = config quality scoring, promptfoo = prompt evaluation). Harness Test occupies the empty space between them.
+See [FEATURES.md](FEATURES.md) for full feature analysis with competitor comparison.
 
-**Must have (table stakes) — v1:**
-- Harness component discovery — users expect auto-detection of CLAUDE.md, skills, hooks, subagents, AGENTS.md
-- Static validation (Layer 1) — zero-token pre-flight checks catch broken references, duplicates, structural problems; users expect parity with free linting tools
-- CLI interface — `init`, `scan`, `validate`, `run`, `report` subcommands; every tool in this space is CLI-first
-- YAML test spec format — promptfoo established the standard; developers expect declarative test definitions
-- Behavioral testing (Layer 2) via Agent SDK — the core product value; programmatic harness execution with deterministic assertions
-- Deterministic assertions — string match, contains, regex, tool call detection, file existence; baseline expectation
-- Real-time test progress — streaming pass/fail per test; no spinner that resolves minutes later
-- Test report with pass/fail breakdown — terminal summary + JSON export; a test tool without structured reports is not a test tool
-- Token cost tracking — per-test and per-run; developers need to know what testing costs before committing to regular use
-- Init wizard — first-run setup with component scan; every tool in this space has one
+**Must have (table stakes for v2.0):**
+- JSON spec parser with explicit version dispatcher — routes `"1.0"` to v1 models, `"2.0"` to v2 models, rejects unknown versions with a clear error
+- Six static assertion types (`imports_resolve`, `no_duplicate_rules`, `frontmatter_valid`, `scripts_exist`, `scripts_executable`, `events_recognized`) — bridge to existing validators via `ASSERTION_RULE_MAP`
+- Assertion-to-validator registry (`dsl_static.py`) — maps assertion keywords to validator `rule_id` values; calls `validate_all()` once and filters findings
+- Strict JSON validation with helpful errors — `extra="forbid"` + `difflib` typo suggestions + Pydantic field-path error formatting
+- Unified spec loader — detects `.json` vs `.yaml/.yml` by extension, routes to correct parser; both formats coexist in `.harness-test/tests/`
+- `target` field for component filtering — optional `Literal` field on static test cases to scope assertions to one component type
+- `harness-test generate <harness-file>` — Agent SDK wizard using `query()` with harness-aware context; generates v2 JSON test specs; validates output before writing
+- Assertion reference documentation — markdown reference for all 6 static assertions; dual-purpose as human docs and wizard system prompt context
 
-**Should have (competitive) — v1.x post-validation:**
-- Semantic assertions (LLM-as-judge) — 53.3% of teams use LLM judges; needed when deterministic assertions are insufficient
-- Statistical evaluation (Layer 3) — N-run pass rates with confidence intervals; differentiator for non-deterministic harness behavior
-- Test generation wizard — static analysis + Claude-powered test proposals; no existing tool generates tests across the full harness
-- TUI interface — genuinely novel in this space; every competitor uses web viewers or cloud dashboards
-- Rerun failed tests — `--failed` flag; expected once test suites grow beyond a handful of tests
-- Coverage mapping — "what am I not testing?"; no existing tool maps harness component test coverage
-- CLI headless fallback executor — needed for AGENTS.md and memory-dependent tests that SDK cannot cover
+**Should have (competitive differentiators, add in v2.x):**
+- `harness-test schema` command — export Pydantic-derived JSON Schema for IDE autocompletion; low implementation cost, high DX value
+- Template-based generate mode (zero tokens) — skeleton spec without Agent SDK call
+- Dry-run generate with diff preview — `--dry-run` shows proposed spec without writing
+- Progressive assertion syntax — string shorthand (`"imports_resolve"`) plus typed objects for future parameterized assertions
 
-**Defer (v2+):**
-- A/B harness comparison — requires stable test suites before comparison is meaningful
-- CI/CD integration — GitHub Actions, JUnit XML; defer until interactive value is proven
-- HTML report export — shareable reports; defer until collaboration demand emerges
-- Watch mode — file-change re-runs; only viable for Layer 1; token cost risk for Layer 2+
+**Defer (v3+):**
+- `phase: "trigger"` and `phase: "trace"` assertion types — requires LLM execution infrastructure not in scope
+- Cross-phase test orchestration — cascading failure handling
+- Conformance/compliance assertions — LLM-as-judge, statistical runs
 
-**Anti-features (deliberately excluded):**
-- General-purpose prompt evaluation — promptfoo owns this; competing here is a losing strategy
-- Cloud dashboard / SaaS platform — 10x scope expansion; single developer cannot build this
-- Cross-model comparison — harness is Claude Code-specific; other models don't load CLAUDE.md
-- Red teaming / security scanning — separate discipline; dilutes harness testing focus
+**Anti-features (do not build):**
+- Automatic v1-to-v2 migration command — v1 and v2 are semantically incompatible; `layer: "behavioral"` cannot auto-convert to `phase: "static"`
+- YAML support for v2 DSL — JSON's unambiguous typing and LLM-generation reliability are architectural advantages; v1 YAML remains supported
+- Natural language assertions in static phase — breaks the zero-token guarantee
+- Runtime assertion plugins — unnecessary given `ValidationRule` protocol extensibility
 
 ### Architecture Approach
 
-The architecture is a clean five-layer pipeline: Presentation (Typer CLI + Textual TUI) -> Orchestration (Config Manager, Scanner, Generator, Runner Engine) -> Execution (Static Executor, Agent SDK Executor, CLI Headless Executor) -> Evaluation (Deterministic Assertions, LLM Judge, Results Collector) -> Storage (YAML test specs, JSON results). A shared `models/` package with Pydantic types prevents circular imports across the pipeline. The key pattern is Protocol-based executor dispatch: the runner engine selects executors via a typed `Executor` protocol, making it trivial to add future executor types. Event-driven runner-to-TUI communication uses `asyncio.Queue[RunEvent]` for live progress streaming without coupling the runner to the display layer.
+The v2.0 architecture is strictly additive: 3 new files (`models/test_spec_v2.py`, `runner/dsl_static.py`, `generator/wizard.py`), 1 new package (`generator/`), and 3 modified files (`spec_loader.py`, `cli.py`, `main.py`). The 5 validators, 6 scanners, all reporter logic, and all v1 models are completely unchanged. The key structural insight is the bridge pattern in `runner/dsl_static.py`: declarative assertion names are mapped to existing validator `rule_id` values via `ASSERTION_RULE_MAP`, and `validate_all()` is called once per suite with findings filtered per test case. This means `dsl_static.py` has read-only dependency on the validator layer — validators never gain spec awareness.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the full component map, data flow diagrams, and build-order dependency graph.
 
 **Major components:**
-1. **models/** — Shared Pydantic types (TestSpec, TestCase, Assertion, ExecutionResult, TestResult, RunSummary, HarnessComponent); everything depends on these; must be built first
-2. **scanner/** — Per-component parsers (CLAUDE.md, skills, hooks, subagents, AGENTS.md, memory); must also categorize each component by required executor (SDK vs CLI); foundation for all other modules
-3. **validator/** — Layer 1 static validation rules (structural, conflict detection, cross-component reference validation); delivers zero-token immediate value
-4. **runner/** — Orchestration engine with `asyncio.Semaphore` concurrency control, Protocol-based executor dispatch, layered assertion evaluation (deterministic first, semantic second)
-5. **reporter/** — Metrics engine (coverage, pass rates, token usage) + formatter (terminal/JSON output)
-6. **generator/** — Analyzer (deterministic structure extraction) + Proposer (Claude-powered test proposals) + Writer (YAML serialization); deferred to Phase 3
-7. **tui/** — Textual app with screen modes; wraps all CLI functionality; deferred to Phase 4
+
+1. `models/test_spec_v2.py` (NEW) — `TestSuiteV2`, `TestCaseV2`, `TestConfigV2`, and 6 `StaticAssertion` discriminated union types; all with `ConfigDict(extra="forbid")`. Foundation for everything else.
+2. `spec_loader.py` (MODIFIED) — explicit version dispatcher (`"1.0"` vs `"2.0"` via `raw_data.get("version")`), `load_json_spec()`, `discover_test_specs()` updated with `*.json` glob. Returns `TestSuite | TestSuiteV2`.
+3. `runner/dsl_static.py` (NEW) — `ASSERTION_RULE_MAP` dict, `run_static_suite()` function; calls `validate_all()` once, filters `Finding` list by `rule_id` and optional `target`; returns `list[tuple[TestCaseV2, ValidationResult]]`.
+4. `generator/` package (NEW) — `wizard.py` uses Agent SDK `query()` with `setting_sources=[]`, `max_turns=5`, `max_budget_usd=0.50`; validates generated JSON via `TestSuiteV2.model_validate()` before writing; retry on `ValidationError` (max 3).
+5. `cli.py` (MODIFIED) — adds `generate` command, adds `isinstance()` routing in `run static` to dispatch v2 suites to `dsl_static.py`.
 
 ### Critical Pitfalls
 
-1. **Complexity trap (tool harder to use than manual testing)** — Layer 1 must work with zero configuration; `harness-test init && harness-test run --layer static` must produce useful output in under 30 seconds; measure "time to first useful result" as a hard constraint; if it exceeds 2 minutes, the feature is too complex
+See [PITFALLS.md](PITFALLS.md) for all 10 pitfalls with recovery strategies and a complete "Looks Done But Isn't" checklist.
 
-2. **Scope explosion (nothing shippable)** — Each roadmap phase must produce a standalone usable tool; TUI deferred entirely until CLI proves value; test generator deferred until users manually write enough specs to validate the format; Layer 3 deferred until Layer 2 is battle-tested; the absolute minimum viable path is: `init` -> `run --layer static` -> manually written Layer 2 specs -> `run`
+1. **Version routing via Pydantic union** — Using `TestSuiteV1 | TestSuiteV2` discriminated on `version` produces nested, unreadable errors for unknown versions. Use an explicit `if version == "1.0" / elif version == "2.0" / else raise` dispatcher in `spec_loader.py` instead. Must address in Phase 1.
 
-3. **Agent SDK fidelity gap (false positives for SDK-unsupported components)** — The scanner must detect which components require CLI executor (AGENTS.md, memory files) vs SDK executor; never silently use SDK for components it cannot load; make the gap visible in reports; three known open SDK bugs require mitigation: session context leaks (#560), rate limit crashes (#603), silent hook drops (#337)
+2. **`extra="forbid"` scope creep** — The setting does not inherit to nested models; every nested model needs it explicitly. Also, do NOT apply to v1 models — existing v1 YAML specs may have user-added metadata fields. Must address in Phase 1.
 
-4. **Non-deterministic test flakiness** — Default assertions must be tolerant (regex over exact string, `tool_called` over text matching); provide soft-failure semantics (pass/uncertain/fail) rather than binary pass/fail; document the anti-pattern explicitly; reserve exact text matching for structured output only (JSON fields, file paths, error codes)
+3. **`assert` Python keyword collision** — Use `Field(alias="assert")` with `populate_by_name=True` on `TestCaseV2`. Missing `populate_by_name=True` causes "extra field" errors when constructing models in Python code. Verify `model_dump(by_alias=True)` outputs `assert`, not `assertions`. Must address in Phase 1.
 
-5. **Testing configuration not behavior** — Layer 1 is positioned as "pre-flight check" not the product; Layer 2 behavioral testing must ship and become the primary development focus in Phase 2; if development time ratio is >3:1 for static vs behavioral features, the product has become an expensive linter
+4. **Agent SDK session leaks in generate wizard** — `ClaudeSDKClient` has documented session isolation failures (Issue #560). Use `query()` for all wizard calls; pass context explicitly in the prompt rather than relying on session state. Set `max_turns=5` and `max_budget_usd=0.50`. Must address in Phase 3 (wizard), but architecture decision must be made in Phase 1.
+
+5. **`phase` vs `layer` field rename breaks v1 behavioral specs** — The v1 runner checks `if test.layer != "behavioral": continue`. v2 specs use `phase`. The version dispatcher in `spec_loader.py` keeps v1 models with `layer` and v2 models with `phase` cleanly separated — but the runner must be audited to ensure it never receives `TestCaseV2` objects and tries to read `.layer`. Must address in Phase 1 (model design) + Phase 4 (CLI routing).
 
 ## Implications for Roadmap
 
-Based on the combined research, four phases are recommended. Each phase is a standalone usable tool. No phase depends on unshipped future phases for its core value.
+Based on research, the architecture research file provides a validated 7-step dependency-ordered build sequence. The roadmap should map closely to this order. All 4 research files agree: get the models right first and everything else follows cleanly.
 
-### Phase 1: Foundation (Static Value at Zero Cost)
-**Rationale:** Architecture research identifies `models/`, `config.py`, `scanner/`, and `validator/` as the zero-LLM-dependency foundation. PITFALLS.md identifies static validation as "the highest-value first move" and names scope explosion as the #1 risk. FEATURES.md confirms that harness discovery + static validation are the table-stakes features users assume exist. Building these first locks in shared types before any LLM integration and delivers a usable "pre-flight validator" with zero API key required.
-**Delivers:** `harness-test init` (scan project, create config) + `harness-test run --layer static` (zero-token validation with actionable findings)
-**Addresses:** Harness component discovery, static validation (Layer 1), CLI interface (skeleton), init wizard, token cost tracking baseline
-**Avoids:** Complexity trap (zero-config entry point), SDK fidelity gap (scanner categorizes components by executor requirement from day one)
-**Research flag:** Standard patterns — well-documented Python CLI tooling; no phase research needed
+### Phase 1: Foundation Models
 
-### Phase 2: Behavioral Testing (The Core Product)
-**Rationale:** FEATURES.md calls behavioral testing "the core value." PITFALLS.md warns explicitly that if Layer 2 is delayed or descoped, "the product has lost its reason to exist." Architecture research designates this as Phase 2 because it depends on the shared models and scanner from Phase 1 but can ship before the TUI or generator. The Agent SDK executor covers ~95% of use cases and is the primary path; CLI headless fallback is deferred to Phase 3 (triggered by user demand for AGENTS.md testing).
-**Delivers:** `harness-test run` with Layer 2 behavioral testing — real test execution against the harness with deterministic assertions, real-time streaming progress, test report (terminal + JSON)
-**Uses:** `claude-agent-sdk` with `setting_sources=["project"]`, `asyncio.Semaphore` for concurrency, Pydantic models for test spec validation
-**Implements:** Executor protocol, Agent SDK executor, Runner engine, Deterministic assertions, Results collector, Reporter
-**Avoids:** Non-deterministic flakiness (behavioral-first assertion design from day one), Testing config not behavior (Layer 2 becomes primary development focus)
-**Research flag:** Needs deeper research — Agent SDK has open bugs (#560, #603, #337); need to verify mitigation strategies before implementation
+**Rationale:** `models/test_spec_v2.py` has no dependencies on existing code and everything else depends on it. Seven of the ten identified pitfalls must be addressed here (version routing, `extra="forbid"` scope, `assert` keyword alias, assertion union separation, backward compat, `phase` vs `layer` design, JSON format decision). Getting this wrong requires high-cost refactoring later; getting it right is a small effort now.
+**Delivers:** `TestSuiteV2`, `TestCaseV2`, `TestConfigV2`, all 6 `StaticAssertion` models, `StaticAssertion` discriminated union. Unit tests with valid/invalid JSON fixtures.
+**Addresses:** JSON spec parser (table stakes), strict schema rejection of unknown fields (table stakes), phase-based assertion namespace (differentiator)
+**Avoids:** Pitfalls 1 (version routing), 2 (`extra="forbid"` scope), 3 (`assert` keyword), 6 (assertion union pollution), 10 (`phase` vs `layer`)
 
-### Phase 3: Full Pipeline (Generator, Judge, CLI Fallback)
-**Rationale:** These three capabilities (test generation, LLM-as-judge, CLI headless executor) are all post-validation investments that depend on the Layer 2 infrastructure being stable. FEATURES.md classifies them as P2 "add after validation." Architecture research defers them to Phase 3 precisely because the generator needs to understand the test spec format through building earlier phases, the judge depends on the execution pipeline, and the CLI executor is triggered by specific user-reported gaps (AGENTS.md testing). Layer 3 statistical evaluation ships here as an extension of the runner.
-**Delivers:** `harness-test generate` (test generation wizard), semantic assertions (LLM-as-judge), CLI headless fallback for AGENTS.md tests, `harness-test run --layer statistical` (N-run with confidence intervals)
-**Uses:** Claude-powered test proposals via Agent SDK, `scipy.stats` for confidence intervals, `asyncio.create_subprocess_exec` for CLI headless
-**Implements:** Generator pipeline (analyzer + proposer + writer), LLM Judge with transcript storage and retry logic, CLI headless executor, Layer 3 runner orchestration
-**Avoids:** LLM judge unreliability (transcript storage, retry logic, binary pass/fail with explicit Unknown option are non-negotiable), Eval saturation (generator must produce both positive and negative test cases)
-**Research flag:** Needs deeper research — LLM-as-judge prompt design and retry architecture for this specific domain are niche; statistical confidence interval approach for pass rates needs validation
+### Phase 2: Spec Loading
 
-### Phase 4: TUI (Terminal-Native Experience)
-**Rationale:** FEATURES.md classifies the TUI as a P2 differentiator that "enhances but does not gate anything." PITFALLS.md explicitly warns against building TUI before the CLI is stable. The architecture wraps the already-working CLI with a Textual presentation layer. The TUI is the most complex single component (6 screens, 10+ widgets) and has the least urgency for delivering core value. Trigger for building: users asking for "a better way to see results" or "explore my harness."
-**Delivers:** Textual TUI with screen modes for init wizard, harness explorer, test plan editor, live runner view, report dashboard, detail drill-down
-**Uses:** Textual >=8.0, `asyncio.Queue[RunEvent]` for runner-to-TUI event streaming, Textual MODES system for multi-section navigation
-**Implements:** `tui/app.py` with modes, runner screen first (highest value), report screen, then remaining screens
-**Avoids:** Tight coupling between TUI and runner (event queue pattern maintains independence), Synchronous executor calls (everything async, Textual is async-native)
-**Research flag:** Standard patterns — Textual is well-documented; TUI screen architecture is established; no phase research needed
+**Rationale:** Spec loader is the entry point for v2 specs. The critical design decision here is the explicit version dispatcher (not a Pydantic union). The return type change (`TestSuite | TestSuiteV2`) affects callers and must be handled with `isinstance()` at call sites. Backward compat with all 218 existing tests is the verification gate.
+**Delivers:** `load_json_spec()`, updated `discover_test_specs()` with `*.json` glob, explicit version dispatcher, `_format_validation_errors()` extended for JSON context.
+**Uses:** `TestSuiteV2` from Phase 1, `ruamel.yaml` (unchanged), stdlib `json`
+**Avoids:** Pitfall 1 (version dispatcher is implemented here), Pitfall 9 (both `.json` and `.yaml` supported)
+
+### Phase 3: Static Execution Bridge
+
+**Rationale:** Depends on Phase 1 models and the existing validator infrastructure. This is the architectural heart of the DSL: `ASSERTION_RULE_MAP` and `run_static_suite()` must accurately map assertion names to validator `rule_id` values. Requires auditing all existing validator `rule_id` strings before writing the map.
+**Delivers:** `runner/dsl_static.py` with complete `ASSERTION_RULE_MAP`, `run_static_suite()` that calls `validate_all()` once and returns per-test `(TestCaseV2, ValidationResult)` pairs. Integration tests verifying filtering behavior.
+**Implements:** Assertion-to-validator bridge component
+**Avoids:** Pitfall 7 (validator orphaning — bridge reuses existing validators, no duplicate logic)
+
+### Phase 4: CLI Integration
+
+**Rationale:** Depends on all three previous phases. The existing `run static` path (v1 validators) must continue working unchanged for projects without v2 specs. Add `isinstance()` routing in the `run` command to detect `TestSuiteV2` and dispatch to `run_static_suite()`. Add per-test pass/fail rendering.
+**Delivers:** Updated `run static` command with v2 routing, per-test pass/fail table for v2 static results. End-to-end test: project with both v1 YAML and v2 JSON specs runs both correctly.
+**Avoids:** Pitfall 10 (`phase` vs `layer` — runner audit confirms v2 objects never reach `layer`-checking code)
+
+### Phase 5: Generate Wizard
+
+**Rationale:** Only depends on `models/test_spec_v2.py` (for output validation) and the Agent SDK (already in the project). Independent of phases 2-4. Uses `query()` with `setting_sources=[]` (not `ClaudeSDKClient`, not `setting_sources=["project"]`), validation-then-write loop with max 3 retries on `ValidationError`, `max_turns=5`, `max_budget_usd=0.50`.
+**Delivers:** `generator/` package — `wizard.py`, `templates.py` with assertion reference, `generate_spec()` orchestrator. `harness-test generate <harness-file>` command with `--dry-run` flag.
+**Avoids:** Pitfall 4 (session leaks — `query()` not `ClaudeSDKClient`), Pitfall 5 (rate limit crashes — retry wrapper with exponential backoff), Pitfall 8 (doc drift — wizard injects `model_json_schema()` output, not prose docs)
+
+### Phase 6: Command Registration
+
+**Rationale:** Trivial wiring once `generator/` exists. Register `generate` on the Typer app in `main.py`, add `generate` function in `cli.py`. Kept separate to keep Phase 5 focused on the wizard logic.
+**Delivers:** `harness-test generate` available as a top-level CLI command.
+
+### Phase 7: Documentation
+
+**Rationale:** Can start in parallel with Phases 5-6. Documentation must be generated FROM the Pydantic models (using `model_json_schema()` to extract assertion type names) to prevent documentation drift. The assertion reference doubles as the wizard's system prompt context.
+**Delivers:** Assertion reference markdown (6 static assertions with examples), JSON spec format guide, generate command guide. Optional: CI check comparing doc assertion names against model `Literal` values.
+**Avoids:** Pitfall 8 (documentation drift — schema-first generation)
 
 ### Phase Ordering Rationale
 
-- **Dependency order:** `models/` -> `scanner/` -> `validator/` -> `runner/` -> `reporter/` -> `generator/` -> `tui/`. Each phase consumes outputs of the previous. No phase requires unbuilt infrastructure.
-- **Value delivery order:** Phase 1 delivers zero-token value (no API key required). Phase 2 delivers the core product. Phases 3 and 4 add depth and polish. Users get value at every phase transition.
-- **Pitfall mitigation order:** The complexity trap and scope explosion risks (Pitfalls 1 and 5) are the highest-severity, earliest-phase risks. Addressing them in Phase 1 planning prevents cascading failures in later phases.
-- **Solo developer constraint:** The TUI is the most impressive feature and the most complex. It goes last because it is the least essential and the most risky to build prematurely.
+- Phases 1-4 are strictly ordered by code dependency: each phase's imports depend on the previous
+- Phase 5 is independent of phases 2-4 (only depends on phase 1 models and Agent SDK); could run in parallel with phases 2-4 if two developers are available
+- Phase 7 (docs) can start in parallel with phases 5-6 once phase 1 models are finalized (assertion type names are fixed at that point)
+- The phased approach ensures the 218 existing tests can be run as a regression gate after each phase; backward compat is verifiable incrementally
+- The generate wizard (phase 5) is naturally last among the core features because it generates specs that must be valid, so the parser and models must be complete first
 
 ### Research Flags
 
-Phases likely needing deeper research during planning:
-- **Phase 2:** Claude Agent SDK open bugs (#560, #603, #337) require verified mitigation strategies; executor health check implementation needs validation against actual SDK behavior
-- **Phase 3:** LLM-as-judge prompt engineering for harness evaluation is a niche application with sparse documentation; Wilson score interval implementation for small N needs validation; CLI headless executor output parsing is version-sensitive
+Phases needing closer attention during planning:
 
-Phases with standard patterns (skip research-phase):
-- **Phase 1:** Python CLI tooling with Typer + Pydantic is extremely well-documented; YAML parsing with ruamel.yaml is standard
-- **Phase 4:** Textual TUI development patterns are well-documented; the screen/widget architecture is a direct application of official Textual patterns
+- **Phase 3 (Static Execution Bridge):** Requires auditing all existing validator `rule_id` strings to build `ASSERTION_RULE_MAP` accurately. The map must use the exact string values from `ClaudeMdValidator`, `HooksValidator`, `ReferencesValidator`, etc. A mismatch produces silent pass (no findings matched = test passes even when it should fail). Read validator source files before starting this phase.
+- **Phase 5 (Generate Wizard):** Agent SDK behavior in `setting_sources=[]` mode needs verification — specifically that the wizard can `Read` the target harness file without loading it as its own instructions. The distinction between `setting_sources=["project"]` (loads CLAUDE.md as instructions) and `setting_sources=[]` (operates as clean agent) is critical for correct wizard behavior. Verify with a small prototype before full implementation.
+
+Phases with standard, well-documented patterns (can skip research-phase):
+
+- **Phase 1 (Foundation Models):** Pydantic `ConfigDict(extra="forbid")`, `Field(alias=...)`, and discriminated unions are all well-documented and already proven in the existing codebase (`test_spec.py` line 62-70 uses the same discriminated union pattern).
+- **Phase 2 (Spec Loading):** Extension-based format dispatch is straightforward; the existing `_format_validation_errors()` pattern extends naturally to JSON.
+- **Phase 4 (CLI Integration):** Standard Typer routing with `isinstance()` checks; no novel patterns.
+- **Phase 6 (Command Registration):** Pure boilerplate Typer registration.
+- **Phase 7 (Documentation):** `model_json_schema()` generation is a one-line call; markdown authoring has no technical risk.
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | All packages verified via PyPI; SDK API surface verified via official docs and GitHub source; version compatibility confirmed; one critical correction (import path) already identified and documented |
-| Features | HIGH | Competitor analysis is thorough (12 tools analyzed); LangChain State of Agent Engineering provides quantitative backing; feature gaps are specific and verifiable; MVP definition is grounded in dependency analysis |
-| Architecture | HIGH | Build order validated by dependency graph; protocol patterns are well-established; Textual screen modes pattern is from official docs; one critical import correction found in existing architecture doc |
-| Pitfalls | HIGH | Sources include Anthropic's own eval guidance, Monte Carlo production post-mortems, and specific open GitHub issues with numbers; not theoretical — all pitfalls are field-validated |
+| Stack | HIGH | No new dependencies; all capabilities verified against official Pydantic 2.x and Agent SDK 0.1.55 docs with exact version compatibility confirmed; existing codebase already uses every pattern required |
+| Features | HIGH | Feature boundaries are clear; table stakes derived from competitor analysis (promptfoo, DeepEval, Zerocode) plus DSL v2 design doc; anti-features have well-reasoned exclusions with documented risks |
+| Architecture | HIGH | Based on direct codebase analysis (`src/harness_test/` read in full); build order derived from actual import dependencies; patterns consistent with existing codebase conventions; no speculative components |
+| Pitfalls | HIGH | 10 pitfalls identified with verified sources; 3 from official SDK issue tracker (Issues #560, #603, #11043); 7 from direct codebase analysis; all have concrete prevention code and recovery strategies |
 
 **Overall confidence:** HIGH
 
 ### Gaps to Address
 
-- **SDK bug workarounds:** Three open bugs (#560 session leaks, #603 rate limit crashes, #337 hook drops) need concrete mitigation code before Phase 2 implementation begins. Verify current bug status and any available workarounds in the SDK changelog.
-- **Auth detection logic:** The init wizard must detect whether the user has a Claude Code subscription vs API key. The exact SDK behavior for subscription auth detection is documented but not battle-tested in this context.
-- **CLI headless version pinning:** The headless executor requires pinned CLI version and output format validation. The exact `--output-format json` schema for the current CLI version needs verification before Phase 3 implementation.
-- **Layer 3 default N:** Research recommends N=5 as the default for statistical evaluation, but the right number depends on observed variance in harness behavior. Consider exposing N as a configurable parameter from day one rather than hardcoding.
+- **Exact `rule_id` strings in existing validators:** `ARCHITECTURE.md` and `PITFALLS.md` both flag that `ASSERTION_RULE_MAP` must use the exact `rule_id` values from the validators. These must be confirmed by reading the actual validator source files during Phase 3 implementation. The mapping shown in research is illustrative — the real strings need verification before writing the map.
+
+- **Agent SDK `setting_sources=[]` behavior:** The research recommends `setting_sources=[]` for the generate wizard but this is derived from reading the documentation. The actual behavior — specifically whether the wizard can still `Read` project files and whether it correctly ignores the project's CLAUDE.md as instructions — should be verified with a small prototype during Phase 5 planning.
+
+- **Rate limit retry logic in current SDK version:** SDK Issue #603 (rate_limit_event crashes Python SDK) is documented as an open issue. Whether the installed version (0.1.55) has resolved this should be checked in the CHANGELOG before Phase 5 is considered complete without retry logic. If unresolved, the retry wrapper is non-optional.
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- [PyPI: claude-agent-sdk 0.1.55](https://pypi.org/project/claude-agent-sdk/) — version, Python requirement
-- [Claude Agent SDK Python reference](https://platform.claude.com/docs/en/agent-sdk/python) — full API surface, `setting_sources`, `ClaudeAgentOptions`, `query()` signature
-- [Claude Agent SDK Python GitHub](https://github.com/anthropics/claude-agent-sdk-python) — source of truth, open bug list
-- [PyPI: Textual 8.2.1](https://pypi.org/project/textual/) — version, Python requirement
-- [PyPI: Typer 0.24.1](https://pypi.org/project/typer/) — version
-- [PyPI: Pydantic 2.12.5](https://pypi.org/project/pydantic/) — version
-- [PyPI: ruff 0.15.9](https://pypi.org/project/ruff/) — version
-- [PyPI: uv 0.11.3](https://pypi.org/project/uv/) — version
-- [Textual screens guide](https://textual.textualize.io/guide/screens/) — screen modes, navigation patterns
-- [Anthropic -- Demystifying Evals for AI Agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) — eval pitfalls, grading strategies
-- [Python asyncio Semaphore docs](https://docs.python.org/3/library/asyncio-sync.html) — concurrency control patterns
+
+- `src/harness_test/` codebase (direct analysis) — existing architecture, `rule_id` patterns, v1 discriminated union implementation, validator structure
+- `.harn/docs/insights/dsl-v2-all-phases.md` — project-internal DSL v2 design spec; field names, assertion vocabulary, phase taxonomy
+- [Pydantic ConfigDict API](https://docs.pydantic.dev/latest/api/config/) — `strict`, `extra='forbid'`, `validate_default`, `populate_by_name` options
+- [Pydantic Strict Mode docs](https://docs.pydantic.dev/latest/concepts/strict_mode/) — `model_validate` vs `model_validate_json` behavior, field-level overrides
+- [Pydantic JSON Schema docs](https://docs.pydantic.dev/latest/concepts/json_schema/) — `model_json_schema()` output format
+- [Claude Agent SDK Python reference](https://platform.claude.com/docs/en/agent-sdk/python) — `query()`, `ClaudeAgentOptions`, `setting_sources`, `max_turns`, `resume`
+- [Pydantic issue #11043](https://github.com/pydantic/pydantic/issues/11043) — discriminated union error UX problem (explicit dispatcher rationale)
+- [SDK Issue #560](https://github.com/anthropics/claude-agent-sdk-python/issues/560) — `ClaudeSDKClient` session isolation failure (use `query()` rationale)
+- [SDK Issue #603](https://github.com/anthropics/claude-agent-sdk-python/issues/603) — `rate_limit_event` crashes Python SDK (retry wrapper rationale)
+- `pyproject.toml` (direct read) — confirmed dependency versions: pydantic 2.12.5, claude-agent-sdk 0.1.55, ruamel.yaml 0.19.1, typer 0.24.1, rich 14.3.3
 
 ### Secondary (MEDIUM confidence)
-- [LangChain State of Agent Engineering](https://www.langchain.com/state-of-agent-engineering) — 29.5% do zero evaluation; 53.3% use LLM-as-judge (survey data, methodology not fully disclosed)
-- [Monte Carlo -- AI Agent Evaluation: 5 Lessons Learned](https://www.montecarlodata.com/blog-ai-agent-evaluation/) — soft failures, judge retry, explanation requirements (production post-mortem, specific to their use case)
-- [Promptfoo architecture (DeepWiki)](https://deepwiki.com/promptfoo/promptfoo) — pipeline pattern comparison (third-party analysis)
-- [Eugene Yan -- Evaluating the Effectiveness of LLM-Evaluators](https://eugeneyan.com/writing/llm-evaluators/) — judge reliability benchmarks
+
+- [promptfoo Assertions Reference](https://www.promptfoo.dev/docs/configuration/expected-outputs/) — competitor assertion syntax patterns; string shorthand + object forms
+- [promptfoo Configuration docs](https://www.promptfoo.dev/docs/configuration/guide/) — YAML/JSON config structure for competitive analysis
+- [DeepEval Test Cases docs](https://deepeval.com/docs/evaluation-test-cases) — Python-based alternative for competitive feature comparison
+- [PostHog: LLM code generation at scale](https://posthog.com/blog/correct-llm-code-generation) — generate wizard output-first interaction pattern
 
 ### Tertiary (LOW confidence)
-- [Code Simplicity -- Developer Experience adoption curves](https://www.codesimplicity.com/post/what-makes-a-great-developer-experience/) — 80%/30%/near-zero adoption rates for 1/2/3+ step tools (single source, general claim)
-- [ETH Zurich study on developer context files](https://arxiv.org) — 4% performance improvement from CLAUDE.md (referenced in PROJECT.md; specific citation not verified)
+
+- [YAML to JSON CI migration pitfalls](https://dev.to/jsonviewertool/yaml-to-json-in-ci-pipelines-why-it-breaks-more-often-than-you-expect-3in2) — general YAML-to-JSON migration risks; specific applicability is low but the implicit typing risks are real
+- [Documentation drift patterns](https://www.cinfinitysolutions.com/limitless-blog/version-drift-doc-chaos) — general documentation drift risk; the schema-first approach mitigates this entirely
 
 ---
-*Research completed: 2026-04-03*
+*Research completed: 2026-04-04*
 *Ready for roadmap: yes*

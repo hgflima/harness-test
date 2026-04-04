@@ -1,251 +1,279 @@
-# Stack Research
+# Stack Research: v2.0 DSL v2 Static Phase
 
-**Domain:** CLI + TUI testing framework for Claude Code harness components (Python)
-**Researched:** 2026-04-03
+**Domain:** JSON-based DSL v2 parsing, strict validation, Agent SDK-powered test generation wizard
+**Researched:** 2026-04-04
 **Confidence:** HIGH
 
-## Recommended Stack
+> **Scope:** This research covers ONLY stack additions/changes for v2.0 features.
+> Existing validated stack (Python 3.12+, Typer, Pydantic 2.x, ruamel.yaml, Rich, Claude Agent SDK, pytest, ruff, pyright) is NOT re-researched.
 
-### Core Technologies
+## Key Finding: Zero New Dependencies Required
 
-| Technology | Version | Purpose | Why Recommended |
-|------------|---------|---------|-----------------|
-| Python | 3.12+ | Runtime | Required by Claude Agent SDK (>=3.10). 3.12 gives TaskGroup, ExceptionGroup, and improved error messages. 3.13 optional for free-threaded experiments but not required. |
-| claude-agent-sdk | >=0.1.55 | Primary executor for behavioral/statistical tests | This IS the product's core. Provides `query()` async iterator, `ClaudeAgentOptions` with `setting_sources` for native harness loading (CLAUDE.md, skills, hooks), built-in tool execution, hooks, subagents, session management. Replaces the old `claude-code-sdk` (deprecated). |
-| Typer | >=0.24 | CLI framework | Type-hint driven, auto-generates help, shell completion, built on Click internally. Active development (0.24.1 as of Feb 2026). Zero boilerplate for subcommands (`init`, `run`, `generate`, `report`). |
-| Textual | >=8.0 | TUI framework | Production-stable (8.2.1 as of Mar 2026). Async-first, CSS-like styling, rich widget library, built-in testing via `app.run_test()`. The only serious Python TUI framework for complex multi-screen apps. |
-| Pydantic | >=2.12 | Data validation for configs, test specs, results | Type-safe parsing with excellent error messages. 2.12.5 stable, 2.13 in beta. Rust-powered core (pydantic-core) gives 5-50x speedup over v1. Discriminated unions perfect for assertion type dispatch. |
-| ruamel.yaml | >=0.19 | YAML parsing for test specs | YAML 1.2 compliant (PyYAML is stuck on 1.1). Preserves comments and formatting on round-trip -- critical when `generate` writes test specs that users later hand-edit. 0.19.1 as of Jan 2026. |
-| Rich | >=14.0 | Terminal rendering (non-TUI output) | Textual dependency, already in the tree. Use directly for `report --format terminal` output, progress bars in non-TUI mode, and pretty error formatting. 14.3.3 as of Feb 2026. |
+The v2.0 DSL v2 Static Phase requires **no new pip dependencies**. Every capability needed is already available through the existing Pydantic 2.12+ and Claude Agent SDK 0.1.55+ stack. The work is purely in how we use them.
 
-### Supporting Libraries
+## Stack Additions for v2.0
 
-| Library | Version | Purpose | When to Use |
-|---------|---------|---------|-------------|
-| anyio | >=4.13 | Async primitives (TaskGroup, etc.) | Underlying async layer for claude-agent-sdk. Use its TaskGroup for parallel test execution in Layer 2/3. Already a transitive dependency. |
-| scipy | >=1.14 | Statistical computations | Layer 3 only: confidence intervals (`scipy.stats.t.interval`), Wilson score intervals for pass rates. Lightweight import of just `scipy.stats`. Do NOT pull in statsmodels -- overkill for this use case. |
-| httpx | >=0.28 | HTTP client | Only if needed for future webhook/CI integrations. NOT needed for MVP -- claude-agent-sdk handles all API communication. |
-| pydantic-settings | >=2.7 | Environment variable / config file loading | For `.harness-test/config.yaml` configuration with env var overrides (e.g., `ANTHROPIC_API_KEY`). Small addition on top of Pydantic. |
+### New Capabilities from Existing Dependencies
 
-### Development Tools
+| Capability | Provided By | Version | How It's Used |
+|------------|-------------|---------|---------------|
+| Strict JSON validation | Pydantic `ConfigDict(strict=True, extra='forbid')` | >=2.12 (installed: 2.12.5) | DSL v2 models reject unknown fields and refuse type coercion |
+| JSON Schema generation | Pydantic `model_json_schema()` | >=2.12 (installed: 2.12.5) | Export DSL v2 schema for documentation and editor autocompletion |
+| JSON file parsing | Python stdlib `json` | 3.12+ | Load `.json` test spec files alongside YAML |
+| Discriminated union dispatch | Pydantic `Annotated[..., Field(discriminator="phase")]` | >=2.12 (installed: 2.12.5) | Route test cases to phase-specific assertion models |
+| Agent SDK wizard | `claude-agent-sdk` `query()` | >=0.1.55 (installed: 0.1.55) | One-shot test generation from harness file analysis |
+| Structured output from wizard | Pydantic `model_validate_json()` | >=2.12 (installed: 2.12.5) | Parse Agent SDK wizard output into DSL v2 models |
+| YAML backward compat | `ruamel.yaml` | >=0.19 (installed: 0.19.1) | Continue loading v1 YAML specs; write generated specs as YAML |
 
-| Tool | Version | Purpose | Notes |
-|------|---------|---------|-------|
-| uv | >=0.11 | Package manager, virtualenv, Python installer | 10-100x faster than pip. Use `uv init`, `uv add`, `uv lock`. Generates `uv.lock` for reproducible builds. Standard for new Python projects in 2025-2026. |
-| ruff | >=0.15 | Linter + formatter (replaces flake8, black, isort) | Single tool, written in Rust, 100x faster than alternatives. Configure in `pyproject.toml` under `[tool.ruff]`. 0.15.9 as of Apr 2026. |
-| pytest | >=9.0 | Test framework for harness-test's own tests | 9.0.2 stable. Requires Python >=3.10 (matches our 3.12+ target). Fixtures, parametrize, and async support via pytest-asyncio. |
-| pytest-asyncio | >=1.3 | Async test support | 1.3.0 stable (Nov 2025). Major v1.0 rewrite in May 2025 simplified API significantly. Use `mode="auto"` in pyproject.toml to avoid decorating every test. |
-| pytest-xdist | >=3.8 | Parallel test execution | For running harness-test's own test suite in parallel. NOT used in the product's test runner (that uses anyio TaskGroup directly). |
-| textual-dev | >=1.8 | Textual development tools | CSS live reload, dev console, screenshot testing. Install as dev dependency only. 1.8.0 as of Oct 2025. |
-| pyright | >=1.1 | Static type checker | Faster than mypy (3-5x on large codebases), better defaults (checks untyped code), weekly releases, powers VS Code Pylance. Use strict mode for core modules. |
+### No New Dependencies
 
-## Installation
+The following were evaluated and rejected because existing stack covers the need:
 
-```bash
-# Initialize project with uv
-uv init harness-test --python 3.12
-cd harness-test
+| Considered | Why Not Needed | What to Use Instead |
+|------------|----------------|---------------------|
+| `jsonschema` (standalone) | Already a transitive dep (4.26.0 via mcp), but NOT needed for v2.0 Static Phase. The `output_json_schema` assertion is Phase 3 (conformance), out of scope. | Pydantic `extra='forbid'` + `strict=True` handles all DSL validation |
+| `json-schema-to-pydantic` | Generates Pydantic models from JSON Schema at runtime. We define models in code -- no need for dynamic generation. | Hand-written Pydantic models with `ConfigDict` |
+| `datamodel-code-generator` | Generates Python code from JSON Schema. Same rationale -- we write our own models. | Hand-written Pydantic models |
+| `cerberus` / `voluptuous` | Alternative validation libraries. Pydantic already does everything they do, faster (Rust core). | Pydantic 2.x |
+| `strictyaml` | Schema-validated YAML parsing. Pydantic handles validation after YAML parsing, making strictyaml redundant. | `ruamel.yaml` parse + Pydantic validate |
 
-# Core dependencies
-uv add "claude-agent-sdk>=0.1.55"
-uv add "typer>=0.24"
-uv add "textual>=8.0"
-uv add "pydantic>=2.12"
-uv add "pydantic-settings>=2.7"
-uv add "ruamel.yaml>=0.19"
-uv add "rich>=14.0"
+## Pydantic Configuration for DSL v2 Tight Validation
 
-# Layer 3 statistical support
-uv add "scipy>=1.14"
+### The Core Pattern: Strict Base Model
 
-# Dev dependencies
-uv add --dev "pytest>=9.0"
-uv add --dev "pytest-asyncio>=1.3"
-uv add --dev "pytest-xdist>=3.8"
-uv add --dev "ruff>=0.15"
-uv add --dev "pyright>=1.1"
-uv add --dev "textual-dev>=1.8"
-```
-
-## Alternatives Considered
-
-| Recommended | Alternative | When to Use Alternative |
-|-------------|-------------|-------------------------|
-| Typer | Click | Never for this project. Typer wraps Click and adds type-hint magic. Use Click only if you need lower-level control over parameter types, which we don't. |
-| Typer | argparse | Never. argparse is stdlib but requires 3-5x more boilerplate for the same functionality. No auto-completion, no rich help formatting. |
-| Textual | urwid | Never. urwid is callback-based, no CSS styling, no async-first design. Would require 5x more code for the same UI. |
-| Textual | blessed/curses | Never. Raw terminal libraries with no widget system. Building a multi-screen TUI from scratch would be months of work. |
-| ruamel.yaml | PyYAML | Only if comment preservation is explicitly not needed AND you want fewer dependencies. PyYAML 6.0.3 is stable but stuck on YAML 1.1, which has boolean parsing gotchas (`yes`/`no`/`on`/`off` parsed as booleans). Since users will hand-edit test specs, ruamel.yaml's round-trip fidelity justifies the switch. |
-| ruamel.yaml | strictyaml | If you want schema validation baked into YAML parsing. However, Pydantic already handles validation better, making strictyaml redundant. |
-| Pydantic | attrs/dataclasses | Only for simple internal data. Pydantic's discriminated unions, JSON Schema generation, and validation error messages make it superior for user-facing config/spec parsing. |
-| uv | pip + venv | Only in constrained environments that cannot install uv. For development, uv is strictly better -- same interface, 100x faster. |
-| uv | Poetry | Never for new projects in 2026. Poetry's resolver is slower, its lock format is non-standard, and uv has surpassed it in features and ecosystem support. |
-| uv | PDM | Technically viable but smaller ecosystem. uv is backed by Astral (same team as ruff) with stronger momentum. |
-| ruff | flake8 + black + isort | Never. Three tools vs one, slower, more configuration surface. ruff replaces all three with a single `pyproject.toml` section. |
-| pyright | mypy | If you need plugin support (Django, SQLAlchemy). We don't -- this is a CLI/TUI tool with no ORM. Pyright is faster and more standards-forward. |
-| scipy.stats | statsmodels | Only if you need regression modeling or ANOVA. For confidence intervals and pass rate statistics, `scipy.stats` is sufficient and much lighter. |
-| claude-agent-sdk | anthropic (raw API) | Never for this project. The raw Anthropic SDK requires implementing your own tool loop. Claude Agent SDK provides the full agent runtime with built-in tools, which is exactly what we need to simulate real Claude Code behavior. |
-
-## What NOT to Use
-
-| Avoid | Why | Use Instead |
-|-------|-----|-------------|
-| `claude-code-sdk` | Deprecated. Renamed to `claude-agent-sdk` in late 2025. Package is no longer maintained. | `claude-agent-sdk` -- same API, just `s/ClaudeCodeOptions/ClaudeAgentOptions/` |
-| `anthropic` SDK directly | Requires manual tool loop implementation. Does not load harness (CLAUDE.md, skills, hooks). Cannot simulate real Claude Code behavior. | `claude-agent-sdk` with `setting_sources=["project"]` |
-| PyYAML for test spec writing | Loses comments on round-trip. YAML 1.1 boolean gotchas will confuse users. | `ruamel.yaml` for write paths; PyYAML acceptable for read-only parsing if ruamel causes issues |
-| `black` / `flake8` / `isort` | Three separate tools, slower, more config. Ruff replaces all three. | `ruff` for both linting and formatting |
-| `mypy` | Slower, weaker defaults (skips untyped code), no built-in language server. | `pyright` in strict mode |
-| `poetry` | Slower resolver, non-standard lock format, losing mindshare to uv. | `uv` for package management |
-| `click` directly | Typer provides the same functionality with less code via type hints. | `typer` (which wraps Click internally) |
-| `prompt_toolkit` | Tempting for input handling, but Textual already provides everything needed for TUI input. Adding prompt_toolkit creates widget system conflicts. | Textual's built-in Input, TextArea widgets |
-| `statsmodels` | 50+ MB install for functionality we can get from scipy.stats in <5 lines. Overkill for pass rate confidence intervals. | `scipy.stats` for statistical computations |
-| `asyncio.run()` in test runner | Blocks the event loop. Cannot be nested. | `anyio.TaskGroup` for concurrent test execution; Textual's async `run_test()` for TUI tests |
-
-## Stack Patterns by Variant
-
-**If user has Claude Code subscription (Pro/Max) but no API key:**
-- Use `claude-agent-sdk` with subscription auth (SDK detects automatically)
-- Set `permission_mode="acceptEdits"` for non-interactive execution
-- `setting_sources=["project"]` loads CLAUDE.md and skills natively
-
-**If user has API key only:**
-- Set `ANTHROPIC_API_KEY` env var before SDK initialization
-- Same `claude-agent-sdk` API, different auth path
-- Consider `max_budget_usd` option to prevent runaway costs in Layer 3
-
-**If testing AGENTS.md or memory-dependent components:**
-- Fall back to CLI headless executor: `claude -p "<prompt>" --output-format json`
-- These features are CLI-only; Agent SDK does not load them even with `setting_sources`
-- Use `subprocess` with `asyncio.create_subprocess_exec` for async CLI execution
-
-**If running Layer 3 statistical tests (N runs):**
-- Use `anyio.TaskGroup` to run N concurrent Agent SDK queries
-- Limit concurrency with `anyio.CapacityLimiter` to avoid rate limits
-- Use `scipy.stats.t.interval()` for confidence intervals on pass rates
-- Use Wilson score interval for small N (<30) where normal approximation fails
-
-## Version Compatibility
-
-| Package A | Compatible With | Notes |
-|-----------|-----------------|-------|
-| claude-agent-sdk >=0.1.55 | Python >=3.10 | SDK bundles Claude Code CLI binary. Requires `ANTHROPIC_API_KEY` or active Claude Code subscription. |
-| Textual >=8.0 | Python >=3.9, Rich >=14.0 | Rich is a hard dependency of Textual. Version alignment is automatic. |
-| Typer >=0.24 | Python >=3.10, Click >=8.0 | Typer wraps Click. Do not pin Click separately. |
-| Pydantic >=2.12 | Python >=3.9, pydantic-core >=2.27 | pydantic-core is auto-installed. Do not pin separately. |
-| ruamel.yaml >=0.19 | Python >=3.9 | No C extension required. Pure Python fallback available. |
-| pytest >=9.0 | Python >=3.10, pytest-asyncio >=1.0 | pytest-asyncio 1.x had breaking changes from 0.x. Ensure >=1.0. |
-| pytest-asyncio >=1.3 | anyio >=4.0 | Uses anyio internally since v1.0. Compatible with both asyncio and trio backends. |
-| ruff >=0.15 | Python >=3.7 (checked code) | Ruff itself is a standalone binary. Checks code targeting any Python version. |
-| uv >=0.11 | Any Python >=3.8 (managed projects) | uv manages Python installations itself. Can install Python 3.12 if not present. |
-
-## Key Configuration
-
-### pyproject.toml skeleton
-
-```toml
-[project]
-name = "harness-test"
-version = "0.1.0"
-requires-python = ">=3.12"
-dependencies = [
-    "claude-agent-sdk>=0.1.55",
-    "typer>=0.24",
-    "textual>=8.0",
-    "pydantic>=2.12",
-    "pydantic-settings>=2.7",
-    "ruamel.yaml>=0.19",
-    "rich>=14.0",
-    "scipy>=1.14",
-]
-
-[project.optional-dependencies]
-dev = [
-    "pytest>=9.0",
-    "pytest-asyncio>=1.3",
-    "pytest-xdist>=3.8",
-    "ruff>=0.15",
-    "pyright>=1.1",
-    "textual-dev>=1.8",
-]
-
-[project.scripts]
-harness-test = "harness_test.main:app"
-
-[tool.ruff]
-target-version = "py312"
-line-length = 100
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "N", "UP", "B", "SIM", "TCH", "RUF"]
-
-[tool.ruff.format]
-quote-style = "double"
-
-[tool.pytest.ini_options]
-asyncio_mode = "auto"
-testpaths = ["tests"]
-
-[tool.pyright]
-pythonVersion = "3.12"
-typeCheckingMode = "strict"
-```
-
-## Claude Agent SDK Key API Surface
-
-The SDK's API is central to this project. Key constructs:
+All DSL v2 models should inherit from a strict base that rejects unknown fields and refuses type coercion:
 
 ```python
-# Primary executor pattern for behavioral tests
+from pydantic import BaseModel, ConfigDict
+
+class StrictBase(BaseModel):
+    """Base for all DSL v2 models. Rejects unknown fields, refuses coercion."""
+    model_config = ConfigDict(
+        strict=True,       # No type coercion (str "5" won't become int 5)
+        extra="forbid",    # Unknown fields raise ValidationError
+        validate_default=True,  # Even defaults get validated
+    )
+```
+
+**Why each setting matters:**
+- `strict=True` -- Prevents silent type coercion. A user who writes `timeout: "60"` (string) gets an immediate error instead of silent conversion. This is "tight JSON validation."
+- `extra='forbid'` -- A user who writes `asert:` (typo) or `phases: static` (wrong field) gets an immediate error instead of silent ignore. This is "rejection of unknown fields."
+- `validate_default=True` -- Ensures defaults are valid even when not explicitly provided. Prevents model drift.
+
+**Confidence:** HIGH -- Verified against [Pydantic ConfigDict docs](https://docs.pydantic.dev/latest/api/config/) and [Strict Mode docs](https://docs.pydantic.dev/latest/concepts/strict_mode/).
+
+### Important: Strict Mode and JSON/YAML Parsing
+
+Pydantic applies "looser rules" for JSON input via `model_validate_json()` -- for example, date strings are accepted even in strict mode. Since our specs come from YAML (parsed by ruamel.yaml into Python dicts) and then validated via `model_validate()`, strict mode applies FULL strictness. This is the desired behavior.
+
+The parsing pipeline is:
+
+```
+.yaml/.json file
+    → ruamel.yaml.load() / json.load()  →  Python dict
+    → TestSuiteV2.model_validate(dict)   →  Validated Pydantic model (strict)
+```
+
+### Discriminated Union for Phase-Specific Test Cases
+
+The DSL v2 design uses `phase` as the discriminator field. Each phase has different valid assertion types:
+
+```python
+from typing import Annotated, Literal
+from pydantic import Field
+
+class StaticTestCase(StrictBase):
+    phase: Literal["static"] = "static"
+    target: str | None = None
+    assert_: list[StaticAssertion] = Field(alias="assert")
+
+class TriggerTestCase(StrictBase):
+    phase: Literal["trigger"] = "trigger"
+    prompt: str
+    assert_: list[TriggerAssertion] = Field(alias="assert")
+
+# ... more phases later
+
+TestCaseV2 = Annotated[
+    StaticTestCase | TriggerTestCase,  # Add phases as implemented
+    Field(discriminator="phase"),
+]
+```
+
+**Why `Field(alias="assert")`:** The DSL uses `assert:` as a key, but `assert` is a Python reserved word. Pydantic's alias system handles this cleanly.
+
+**Confidence:** HIGH -- This is the same discriminated union pattern already used for v1 assertions (see `test_spec.py` line 62-70). Proven in production.
+
+### JSON Schema Export for Documentation
+
+Pydantic can generate JSON Schema from models, useful for documentation and editor autocompletion:
+
+```python
+schema = TestSuiteV2.model_json_schema()
+# Produces standard JSON Schema Draft 2020-12
+# Can be saved as .json for VS Code/IntelliJ YAML validation
+```
+
+**Confidence:** HIGH -- Verified against [Pydantic JSON Schema docs](https://docs.pydantic.dev/latest/concepts/json_schema/).
+
+## Agent SDK Pattern for Generate Wizard
+
+### query() One-Shot Pattern (Recommended)
+
+The `harness-test generate <harness-file>` wizard should use `query()`, not `ClaudeSDKClient`:
+
+```python
 from claude_agent_sdk import query, ClaudeAgentOptions
 
 async for message in query(
-    prompt="<test prompt>",
+    prompt=f"Analyze this harness file and generate test specs:\n\n{harness_content}",
     options=ClaudeAgentOptions(
-        cwd="/path/to/project",
-        setting_sources=["project"],          # Loads CLAUDE.md, skills, hooks
-        allowed_tools=["Read", "Edit", "Bash", "Glob", "Grep"],
-        permission_mode="acceptEdits",        # Non-interactive
-        max_turns=5,                          # Bounded execution
-        max_budget_usd=0.50,                  # Cost guard
-        model="claude-sonnet-4-6",            # Configurable
-        system_prompt={
-            "type": "preset",
-            "preset": "claude_code",          # Use Claude Code's system prompt
-        },
+        system_prompt="You are a test generation expert for Claude Code harness files. "
+                      "Generate DSL v2 test specs in JSON format...",
+        permission_mode="acceptEdits",      # Allow file writes
+        allowed_tools=["Read", "Write"],    # Read harness, write specs
+        cwd=project_root,
+        max_turns=10,                       # Bounded generation
+        max_budget_usd=0.50,               # Cost guard for wizard
+        setting_sources=["project"],        # Load CLAUDE.md context
     ),
 ):
-    # message types: SystemMessage, AssistantMessage, ToolUseMessage, ToolResultMessage, ResultMessage
+    # Stream progress to Rich console
     pass
 ```
 
-**Important SDK behaviors:**
-- `setting_sources=None` (default) loads NO filesystem settings -- isolated mode
-- `setting_sources=["project"]` loads `.claude/settings.json`, CLAUDE.md, skills, hooks
-- `setting_sources=["user", "project", "local"]` loads everything (closest to real Claude Code)
-- SDK does NOT load AGENTS.md or memory files -- those require CLI fallback
-- SDK bundles Claude Code CLI binary internally -- no separate installation needed
+**Why `query()` not `ClaudeSDKClient`:**
+- The wizard is a single task: analyze harness, generate tests. No multi-turn conversation needed.
+- `query()` handles the full agent loop (read file, reason, write output) in one call.
+- Simpler error handling -- no session lifecycle to manage.
+
+**Why `setting_sources=["project"]`:**
+- The wizard needs to read the project's CLAUDE.md and skills to understand what to test.
+- `setting_sources=["project"]` loads these automatically.
+
+**Confidence:** HIGH -- Verified against [Agent SDK Python reference](https://platform.claude.com/docs/en/agent-sdk/python). Same `query()` pattern already used in v1 behavioral runner.
+
+### Structured Output via System Prompt
+
+The wizard needs to produce valid DSL v2 JSON. Use the system prompt to instruct the model, then validate with Pydantic:
+
+```python
+# After receiving agent output:
+try:
+    suite = TestSuiteV2.model_validate_json(agent_json_output)
+except ValidationError as e:
+    # Show validation errors to user, suggest manual editing
+    pass
+```
+
+This is more robust than trying to force JSON Schema through the Agent SDK API -- the SDK's `query()` returns freeform text, and Pydantic validation catches any malformation.
+
+## Integration Points with Existing Code
+
+### spec_loader.py Changes
+
+The current `spec_loader.py` loads YAML and validates against `TestSuite` (v1). For v2:
+
+1. **Version detection:** Read the `version` field to dispatch to v1 or v2 models
+2. **Format detection:** Support both `.yaml` and `.json` file extensions
+3. **Unified return type:** Both v1 and v2 loaders return a common interface (or v2 model with v1 adapter)
+
+```python
+def load_test_spec(spec_path: Path) -> TestSuite | TestSuiteV2:
+    if spec_path.suffix == ".json":
+        with open(spec_path) as f:
+            raw = json.load(f)
+    else:
+        raw = yaml.load(spec_path)
+
+    version = raw.get("version", "1.0")
+    if version.startswith("2."):
+        return TestSuiteV2.model_validate(raw)
+    return TestSuite.model_validate(raw)
+```
+
+### model layer Changes
+
+New models needed (all built on existing Pydantic):
+
+| New Model | Location | Purpose |
+|-----------|----------|---------|
+| `StrictBase` | `models/base.py` (new) | Shared `ConfigDict(strict=True, extra='forbid')` base |
+| `TestSuiteV2` | `models/test_spec_v2.py` (new) | Top-level v2 spec: `version`, `harness`, `config`, `tests` |
+| `TestCaseV2` | `models/test_spec_v2.py` | Discriminated union on `phase` field |
+| `StaticTestCase` | `models/test_spec_v2.py` | Phase 0 test case with static assertions |
+| `StaticAssertion` | `models/test_spec_v2.py` | Union of `imports_resolve`, `no_duplicate_rules`, etc. |
+| `TestConfigV2` | `models/test_spec_v2.py` | V2 config block (extends v1 with new fields) |
+
+**Key design decision:** Keep v1 models untouched. Add v2 models alongside. The spec_loader dispatches based on version. This avoids breaking the 218 passing tests.
+
+### validator/ Integration
+
+The existing validators (imports, duplicates, frontmatter, hooks) already implement the logic. The DSL v2 static assertions map directly to existing validator functions:
+
+| DSL v2 Assertion | Existing Validator |
+|------------------|--------------------|
+| `imports_resolve` | `validator/imports.py` |
+| `no_duplicate_rules` | `validator/duplicates.py` |
+| `frontmatter_valid` | `validator/frontmatter.py` |
+| `scripts_exist` | `validator/hooks.py` |
+| `scripts_executable` | `validator/hooks.py` |
+| `events_recognized` | `validator/hooks.py` |
+
+The migration is a thin adapter layer, not a rewrite.
+
+## What NOT to Add
+
+| Do Not Add | Why | Risk if Added |
+|------------|-----|---------------|
+| `jsonschema` as a direct dependency | It's already a transitive dep (via mcp). Adding it directly couples us to its version. Phase 3 `output_json_schema` assertion is out of scope for this milestone. | Version conflicts with mcp; premature dependency |
+| `Textual` | Listed in v1 research as future TUI. Not needed for v2.0 DSL + wizard features. | Scope creep, 10+ MB dependency for unused feature |
+| `scipy` | Statistical tests are out of scope for v2.0 Static Phase. | Scope creep |
+| Any YAML schema validator | Pydantic handles all validation after YAML parsing. Adding a YAML-level schema validator creates duplicate validation logic. | Maintenance burden, inconsistent error messages |
+| `prompt_toolkit` / `questionary` | Tempting for the wizard's interactive prompts. But the wizard uses Agent SDK (LLM-driven), not traditional CLI prompts. Typer handles any simple user input needed. | Dependency for no benefit |
+| New Python version requirement | Python 3.12+ is sufficient. 3.13 adds nothing we need. | Narrows user base |
+
+## Version Compatibility Matrix
+
+| Existing Package | Current Version | v2.0 Compatible | Notes |
+|------------------|-----------------|------------------|-------|
+| pydantic | 2.12.5 | YES | `ConfigDict(strict=True, extra='forbid')` available since 2.0. Discriminated unions stable since 2.5. |
+| pydantic-settings | 2.13.1 | YES | No changes needed |
+| claude-agent-sdk | 0.1.55 | YES | `query()` and `ClaudeAgentOptions` API stable. 0.1.54 latest on PyPI; 0.1.55 in use. |
+| ruamel.yaml | 0.19.1 | YES | Continues to handle v1 YAML specs and v2 YAML specs |
+| typer | 0.24.1 | YES | New `generate` subcommand is standard Typer pattern |
+| rich | 14.3.3 | YES | Wizard progress display uses existing Rich patterns |
+| Python stdlib `json` | 3.12+ | YES | Standard library -- always available |
+
+## Installation Changes
+
+```bash
+# No new dependencies needed for v2.0 DSL v2 Static Phase
+# The existing pyproject.toml dependencies are sufficient:
+#   pydantic>=2.12     → strict mode, extra='forbid', discriminated unions, JSON Schema export
+#   claude-agent-sdk>=0.1.55  → query() for generate wizard
+#   ruamel.yaml>=0.19  → YAML parsing for backward compat
+#   typer>=0.24        → new 'generate' subcommand
+#   rich>=14.0         → wizard progress output
+
+# Verify current deps cover everything:
+uv sync  # That's it.
+```
 
 ## Sources
 
-- [PyPI: claude-agent-sdk 0.1.55](https://pypi.org/project/claude-agent-sdk/) -- version, Python requirement (HIGH confidence)
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) -- capabilities, setting_sources, migration from claude-code-sdk (HIGH confidence)
-- [Claude Agent SDK Python reference](https://platform.claude.com/docs/en/agent-sdk/python) -- full API surface, ClaudeAgentOptions, query() signature (HIGH confidence)
-- [PyPI: Typer 0.24.1](https://pypi.org/project/typer/) -- version, Python requirement (HIGH confidence)
-- [PyPI: Textual 8.2.1](https://pypi.org/project/textual/) -- version, Python requirement (HIGH confidence)
-- [PyPI: Pydantic 2.12.5](https://pypi.org/project/pydantic/) -- version, Python requirement (HIGH confidence)
-- [PyPI: ruamel.yaml 0.19.1](https://pypi.org/project/ruamel.yaml/) -- version, YAML 1.2 support, round-trip (HIGH confidence)
-- [PyPI: Rich 14.3.3](https://pypi.org/project/rich/) -- version (HIGH confidence)
-- [PyPI: pytest 9.0.2](https://pypi.org/project/pytest/) -- version (HIGH confidence)
-- [PyPI: pytest-asyncio 1.3.0](https://pypi.org/project/pytest-asyncio/) -- version, v1.0 breaking changes (HIGH confidence)
-- [PyPI: ruff 0.15.9](https://pypi.org/project/ruff/) -- version (HIGH confidence)
-- [PyPI: uv 0.11.3](https://pypi.org/project/uv/) -- version (HIGH confidence)
-- [PyPI: anyio 4.13.0](https://pypi.org/project/anyio/) -- version (HIGH confidence)
-- [PyPI: pytest-xdist 3.8.0](https://pypi.org/project/pytest-xdist/) -- version (HIGH confidence)
-- [PyPI: textual-dev 1.8.0](https://pypi.org/project/textual-dev/) -- version (HIGH confidence)
-- [PyPI: PyYAML 6.0.3](https://pypi.org/project/PyYAML/) -- version, YAML 1.1 limitation (HIGH confidence)
-- [ruamel.yaml vs PyYAML comparison](https://yaml.dev/doc/ruamel.yaml/pyyaml/) -- YAML 1.2 vs 1.1, comment preservation (MEDIUM confidence)
-- [Claude Agent SDK migration guide](https://platform.claude.com/docs/en/agent-sdk/migration-guide) -- claude-code-sdk deprecation (HIGH confidence)
+- [Pydantic ConfigDict API](https://docs.pydantic.dev/latest/api/config/) -- `strict`, `extra='forbid'`, `validate_default` options (HIGH confidence)
+- [Pydantic Strict Mode docs](https://docs.pydantic.dev/latest/concepts/strict_mode/) -- behavior with `model_validate` vs `model_validate_json`, field-level overrides (HIGH confidence)
+- [Pydantic JSON Schema docs](https://docs.pydantic.dev/latest/concepts/json_schema/) -- `model_json_schema()` for schema export (HIGH confidence)
+- [Pydantic Models docs](https://docs.pydantic.dev/latest/concepts/models/) -- `model_validate()`, discriminated unions (HIGH confidence)
+- [Claude Agent SDK Python reference](https://platform.claude.com/docs/en/agent-sdk/python) -- `query()`, `ClaudeAgentOptions`, `setting_sources`, `max_turns` (HIGH confidence)
+- [PyPI: claude-agent-sdk](https://pypi.org/project/claude-agent-sdk/) -- version 0.1.54 latest on PyPI (HIGH confidence)
+- [PyPI: pydantic](https://pypi.org/project/pydantic/) -- version 2.12.5 stable, 2.13.0b3 in beta (HIGH confidence)
+- Existing codebase: `src/harness_test/models/test_spec.py` -- v1 discriminated union pattern, verified working (HIGH confidence)
+- Existing codebase: `src/harness_test/spec_loader.py` -- v1 YAML loader, integration point (HIGH confidence)
+- Existing codebase: `pyproject.toml` -- current dependency versions (HIGH confidence)
+- Installed packages: `jsonschema 4.26.0` confirmed as transitive dependency via mcp (HIGH confidence)
 
 ---
-*Stack research for: Python CLI + TUI testing framework for Claude Code harness components*
-*Researched: 2026-04-03*
+*Stack research for: v2.0 DSL v2 Static Phase -- JSON-based DSL parsing, tight validation, Agent SDK wizard*
+*Researched: 2026-04-04*
