@@ -6,5 +6,6 @@ without refactoring.
 """
 
 from harness_test.spec_loader_v2.errors import format_v2_errors
+from harness_test.spec_loader_v2.loader import load_test_spec_v2
 
-__all__ = ["format_v2_errors"]
+__all__ = ["format_v2_errors", "load_test_spec_v2"]
