@@ -1,5 +1,7 @@
 """Shared Pydantic models for harness-test."""
 
+from typing import TYPE_CHECKING, Any
+
 from harness_test.models.component import (
     AgentsMdComponent,
     ClaudeMdComponent,
@@ -55,6 +57,27 @@ from harness_test.models.validation import (
     ValidationResult,
 )
 
+# Lazy re-export of runner_v2 result models to avoid circular imports
+# (runner_v2.executor imports from harness_test.models.*, which would
+# re-enter this module). PEP 562 __getattr__ defers the import until
+# first attribute access.
+if TYPE_CHECKING:
+    from harness_test.runner_v2.executor import (
+        StaticAssertionResult,
+        StaticRunResult,
+    )
+
+
+def __getattr__(name: str) -> Any:
+    if name in ("StaticAssertionResult", "StaticRunResult"):
+        from harness_test.runner_v2 import executor as _exec
+
+        return getattr(_exec, name)
+    raise AttributeError(
+        f"module 'harness_test.models' has no attribute {name!r}"
+    )
+
+
 __all__ = [
     "AgentsMdComponent",
     "Assertion",
@@ -88,6 +111,8 @@ __all__ = [
     "SetupStep",
     "SkillComponent",
     "StaticAssertion",
+    "StaticAssertionResult",
+    "StaticRunResult",
     "SubagentComponent",
     "TestCase",
     "TestConfig",
