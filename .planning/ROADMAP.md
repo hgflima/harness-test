@@ -35,7 +35,7 @@
   4. Existing v1 YAML specs continue to load and run unchanged (218 tests still pass)
 **Plans**: 2 plans
   - [x] 03-01-PLAN.md — v2 Pydantic models + Rich-themed validation error formatter
-  - [ ] 03-02-PLAN.md — v2 JSON loader + extension dispatcher + discovery extension
+  - [x] 03-02-PLAN.md — v2 JSON loader + extension dispatcher + discovery extension
 
 ### Phase 4: Static Execution Bridge & CLI
 **Goal**: Users can run `harness-test run static` with v2 JSON specs and see per-test pass/fail results, and export JSON Schema for IDE support
@@ -76,7 +76,7 @@
 |-------|-----------|----------------|--------|-----------|
 | 1. Foundation and Static Validation | v1.0 | 3/3 | Complete | 2026-04-03 |
 | 2. Behavioral Testing and Reporting | v1.0 | 4/4 | Complete | 2026-04-03 |
-| 3. DSL v2 Models & Spec Loading | v2.0 | 0/0 | Not started | - |
+| 3. DSL v2 Models & Spec Loading | v2.0 | 2/2 | Complete | 2026-04-04 |
 | 4. Static Execution Bridge & CLI | v2.0 | 0/0 | Not started | - |
 | 5. Documentation | v2.0 | 0/0 | Not started | - |
 | 6. Generate Wizard | v2.0 | 0/0 | Not started | - |

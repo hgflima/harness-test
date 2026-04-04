@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: DSL v2 — Static Phase
-status: executing
-stopped_at: Completed 03-01-PLAN.md
-last_updated: "2026-04-04T22:19:24.309Z"
+status: verifying
+stopped_at: Completed 03-02-PLAN.md
+last_updated: "2026-04-04T22:26:46.134Z"
 last_activity: 2026-04-04
 progress:
   total_phases: 4
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 2
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-04-04)
 
 Phase: 03 (dsl-v2-models-spec-loading) — EXECUTING
 Plan: 2 of 2
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-04-04
 
 Progress: [░░░░░░░░░░] 0%
@@ -52,6 +52,9 @@ See milestone archive at .planning/milestones/v1.0-ROADMAP.md for full v1.0 deci
 - [Phase 03]: soft_wrap=True on Rich Console keeps long file paths on one logical line (error formatter)
 - [Phase 03]: Re-exported DISCRIMINATOR_TAGS and STATIC_ASSERTION_BY_TAG from harness_test.models so models + error formatter share a single source of truth
 - [Phase 03]: Tests assert on specific Pydantic error type codes (extra_forbidden, literal_error, missing) rather than generic ValidationError so strict-validation regressions cannot hide
+- [Phase 03]: Case-insensitive extension matching in load_test_spec (suffix.lower()) prevents .JSON vs .json silent misrouting
+- [Phase 03]: D-06/D-07 wrong-extension guards stay co-located with each format parser (not centralized in dispatcher) to avoid double-parsing
+- [Phase 03]: load_all_specs returns flat list[TestSuite | TestSpecV2] (mixed types) — callers isinstance-filter; matches existing CLI branch pattern
 
 ### Pending Todos
 
@@ -64,6 +67,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-04T22:19:24.307Z
-Stopped at: Completed 03-01-PLAN.md
+Last session: 2026-04-04T22:26:37.693Z
+Stopped at: Completed 03-02-PLAN.md
 Resume file: None
