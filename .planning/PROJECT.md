@@ -30,11 +30,11 @@ Product builders can test their Claude Code harness the same way developers test
 - ✓ Layer 2 — Behavioral testing: execute harness via Agent SDK with deterministic assertions — v1.0
 - ✓ Test runner engine: orchestrate execution across layers, stream real-time progress — v1.0
 - ✓ Report dashboard: coverage, tokens, cost metrics per component and per run — v1.0
+- ✓ DSL v2 JSON spec parser: formato `version: "2.0"`, campo `phase: "static"`, assertions declarativas — Phase 3
+- ✓ Validação tight do JSON: schema rigoroso com mensagens de erro claras, rejeição de campos desconhecidos com "did you mean?" — Phase 3
 
 ### Active
 
-- [ ] DSL v2 JSON spec parser — formato `version: "2.0"`, campo `phase: "static"`, assertions declarativas
-- [ ] Validação tight do JSON — schema rigoroso com mensagens de erro claras, rejeição de campos desconhecidos
 - [ ] Migração dos validators v1 para funcionar sob a nova DSL JSON
 - [ ] `harness-test generate <harness-file>` — wizard assistido por Claude Agent SDK com documentação como base
 - [ ] Documentação completa — guia de uso, referência de assertions, exemplos de specs JSON
@@ -98,4 +98,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-04 after v2.0 milestone start*
+*Last updated: 2026-04-04 after Phase 3 completion (DSL v2 models + JSON loader)*
