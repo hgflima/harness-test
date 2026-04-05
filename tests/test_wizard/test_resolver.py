@@ -85,4 +85,7 @@ def test_unknown_file_raises_with_expected_message(mock_scan, tmp_path: Path) ->
         resolve_component(target=unknown, project_root=tmp_path)
     assert exc_info.value.exit_code == 2
     assert f"File {unknown} is not a recognized harness component" in str(exc_info.value)
-    assert "Expected: CLAUDE.md, SKILL.md, hook script from settings.json, or .claude/agents/*.md" in str(exc_info.value)
+    assert (
+        "Expected: CLAUDE.md, SKILL.md, hook script from settings.json, or .claude/agents/*.md"
+        in str(exc_info.value)
+    )

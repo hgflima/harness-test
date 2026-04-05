@@ -22,5 +22,6 @@ def test_add_turn_accumulates() -> None:
 def test_session_rejects_extra_fields() -> None:
     import pytest
     from pydantic import ValidationError
+
     with pytest.raises(ValidationError):
         GenerateSession(total_tokens=0, total_cost=0.0, turns=0, extra_field="x")  # type: ignore[call-arg]
