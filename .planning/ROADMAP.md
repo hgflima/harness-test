@@ -19,8 +19,8 @@
 
 - [ ] **Phase 3: DSL v2 Models & Spec Loading** - Pydantic v2 models with strict validation, JSON spec parser, version-dispatched spec loader
 - [x] **Phase 4: Static Execution Bridge & CLI** - Assertion-to-validator registry, run static with v2 specs, schema export command
-- [ ] **Phase 5: Documentation** - Assertion reference and JSON Schema documentation for humans and wizard context
-- [ ] **Phase 6: Generate Wizard** - Agent SDK-powered spec generation with dry-run and validation loop
+- [x] **Phase 5: Documentation** - Assertion reference and JSON Schema documentation for humans and wizard context — completed 2026-04-05
+- [x] **Phase 6: Generate Wizard** - Agent SDK-powered spec generation with dry-run and validation loop — completed 2026-04-05
 
 ## Phase Details
 
@@ -85,5 +85,5 @@
 | 2. Behavioral Testing and Reporting | v1.0 | 4/4 | Complete | 2026-04-03 |
 | 3. DSL v2 Models & Spec Loading | v2.0 | 2/2 | Complete | 2026-04-04 |
 | 4. Static Execution Bridge & CLI | v2.0 | 3/3 | Complete | 2026-04-04 |
-| 5. Documentation | v2.0 | 0/2 | Not started | - |
-| 6. Generate Wizard | v2.0 | 0/2 | Not started | - |
+| 5. Documentation | v2.0 | 2/2 | Complete | 2026-04-05 |
+| 6. Generate Wizard | v2.0 | 2/2 | Complete | 2026-04-05 |
