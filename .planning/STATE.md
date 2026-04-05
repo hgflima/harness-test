@@ -2,16 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: DSL v2 — Static Phase
-status: executing
-stopped_at: Phase 6 Plan 01 complete
-last_updated: "2026-04-05T17:30:00.000Z"
-last_activity: 2026-04-05 -- Completed 06-01-PLAN.md
+current_plan: 2
+status: verifying
+stopped_at: Completed 06-02-PLAN.md
+last_updated: "2026-04-05T17:30:10.272Z"
+last_activity: 2026-04-05
 progress:
   total_phases: 4
   completed_phases: 3
-  total_plans: 9
-  completed_plans: 8
-  percent: 75
+  total_plans: 7
+  completed_plans: 9
+  percent: 89
 ---
 
 # Project State
@@ -28,8 +29,8 @@ See: .planning/PROJECT.md (updated 2026-04-04)
 Phase: 06 (generate-wizard) — EXECUTING
 Current Plan: 2
 Total Plans in Phase: 2
-Status: Executing Phase 06 (Plan 1 of 2 complete)
-Last activity: 2026-04-05 -- Completed 06-01-PLAN.md
+Status: Phase complete — ready for verification
+Last activity: 2026-04-05
 
 Progress: [███████████████░░░░░] 8/9 plans (89%)
 
@@ -44,6 +45,7 @@ Progress: [███████████████░░░░░] 8/9 pla
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
 | 06 | 01 | ~15min | 2 | 12 |
+| Phase 06-generate-wizard P02 | 6 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -79,6 +81,11 @@ See milestone archive at .planning/milestones/v1.0-ROADMAP.md for full v1.0 deci
 - [Phase 06-generate-wizard]: Plan 06-01: isinstance(block, TextBlock) preferred over hasattr(block, 'text') for pyright-clean SDK block narrowing
 - [Phase 06-generate-wizard]: Plan 06-01: Agent emits {summary, spec} wrapping; validator extracts spec before TestSpecV2.model_validate_json
 - [Phase 06-generate-wizard]: Plan 06-01: validate_or_retry accepts injected call_agent callable — enables testing without SDK mocking bleed-through
+- [Phase 06-generate-wizard]: Dry-run short-circuits refine loop — emits JSON immediately after first successful agent call, skipping the interactive menu (aligns with non-interactive dry-run semantics)
+- [Phase 06-generate-wizard]: All TestSpecV2 JSON serialization uses model_dump(by_alias=True) + json.dumps(indent=2) — the canonical path used 4 places (Pitfall 1 round-trip safety)
+- [Phase 06-generate-wizard]: typer.testing.CliRunner() without kwargs for test compatibility — this project's typer version does not accept mix_stderr
+- [Phase 06-generate-wizard]: _SPECIAL_STEMS dict at module level provides extensible CLAUDE/AGENTS basename → snake_case mapping for output path derivation
+- [Phase 06-generate-wizard]: _VALID_COMPONENT_TYPES frozenset mirrors HarnessComponent discriminated union — closed vocabulary check in ask_target_types
 
 ### Pending Todos
 
@@ -91,6 +98,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-05T17:30:00.000Z
-Stopped at: Completed 06-01-PLAN.md
-Resume file: .planning/phases/06-generate-wizard/06-02-PLAN.md
+Last session: 2026-04-05T17:30:10.270Z
+Stopped at: Completed 06-02-PLAN.md
+Resume file: None
