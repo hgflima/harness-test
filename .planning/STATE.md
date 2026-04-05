@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: DSL v2 — Static Phase
-status: verifying
-stopped_at: Phase 5 context gathered
-last_updated: "2026-04-05T11:56:48.382Z"
-last_activity: 2026-04-04
+status: executing
+stopped_at: Completed 05-01-PLAN.md
+last_updated: "2026-04-05T12:25:50.287Z"
+last_activity: 2026-04-05
 progress:
   total_phases: 4
   completed_phases: 2
-  total_plans: 5
-  completed_plans: 5
+  total_plans: 7
+  completed_plans: 6
   percent: 50
 ---
 
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-04)
 
 **Core value:** Product builders can test their Claude Code harness the same way developers test code: run a command, get a report, know what works and what doesn't.
-**Current focus:** Phase 04 — static-execution-bridge-cli
+**Current focus:** Phase 05 — documentation
 
 ## Current Position
 
-Phase: 5
-Plan: Not started
-Status: Phase complete — ready for verification
-Last activity: 2026-04-04
+Phase: 05 (documentation) — EXECUTING
+Plan: 2 of 2
+Status: Ready to execute
+Last activity: 2026-04-05
 
 Progress: [██████████░░░░░░░░░░] 2/4 phases (50%)
 
@@ -64,6 +64,9 @@ See milestone archive at .planning/milestones/v1.0-ROADMAP.md for full v1.0 deci
 - [Phase 04-static-execution-bridge-cli]: Plan 04-03: schema command uses bare print() not console.print() per CLAUDE.md convention (JSON pipe-safety)
 - [Phase 04-static-execution-bridge-cli]: Plan 04-03: discover_test_specs + load_test_spec loop (not load_all_specs) preserves file paths for StaticRunResult.spec_file (Pitfall 4 workaround)
 - [Phase 04-static-execution-bridge-cli]: Plan 04-03: run static --json now wraps {legacy, static_specs} per D-19 (breaking contract change vs v1)
+- [Phase 05-documentation]: Plan 05-01: Alphabetical rule_id ordering within Fails-when bullets keeps doc diffs deterministic
+- [Phase 05-documentation]: Plan 05-01: HTML comment dividers (<!-- divider -->) over horizontal rules between assertion sections — invisible in render, clean in source
+- [Phase 05-documentation]: Plan 05-01: Structure-as-contract — docs/assertions.md structure enforced via parametrized pytest smoke test importing DISCRIMINATOR_TAGS so Phase 6 wizard consumption cannot silently regress
 
 ### Pending Todos
 
@@ -76,6 +79,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-05T11:56:48.380Z
-Stopped at: Phase 5 context gathered
-Resume file: .planning/phases/05-documentation/05-CONTEXT.md
+Last session: 2026-04-05T12:25:50.284Z
+Stopped at: Completed 05-01-PLAN.md
+Resume file: None

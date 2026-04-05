@@ -59,7 +59,7 @@
   1. Assertion reference doc exists with name, description, applicable component types, and JSON example for each of the 6 static assertions
   2. JSON Schema generated from Pydantic models is available as documentation and matches the actual model validation behavior
 **Plans**: 2 plans
-  - [ ] 05-01-PLAN.md — docs/assertions.md per-assertion reference + structure smoke test (DOC-01)
+  - [x] 05-01-PLAN.md — docs/assertions.md per-assertion reference + structure smoke test (DOC-01)
   - [ ] 05-02-PLAN.md — docs/schema.json + docs/schema.md + drift test + README doc link (DOC-02)
 
 ### Phase 6: Generate Wizard
