@@ -34,9 +34,10 @@ Product builders can test their Claude Code harness the same way developers test
 - ✓ Validação tight do JSON: schema rigoroso com mensagens de erro claras, rejeição de campos desconhecidos com "did you mean?" — Phase 3
 - ✓ Migração dos validators v1 para funcionar sob a nova DSL JSON (assertion registry + `run static` dispatch + `schema` command) — Phase 4
 - ✓ Documentação completa — assertion reference (docs/assertions.md), schema docs (docs/schema.json + docs/schema.md + drift test), README doc link — Phase 5
+- ✓ `harness-test generate <harness-file>` — wizard assistido por Claude Agent SDK com refine loop, $EDITOR escape, --dry-run, collision handling — Phase 6
 
 ### Active
-- [ ] `harness-test generate <harness-file>` — wizard assistido por Claude Agent SDK com documentação como base
+_(none — all v2.0 milestone requirements validated)_
 
 ### Out of Scope
 
@@ -97,4 +98,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-05 after Phase 5 completion (documentation — assertion reference + schema docs)*
+*Last updated: 2026-04-05 after Phase 6 completion (generate wizard — Agent SDK with refine loop + --dry-run)*
