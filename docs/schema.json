@@ -1,0 +1,248 @@
+{
+  "$defs": {
+    "EventsRecognizedAssertion": {
+      "additionalProperties": false,
+      "description": "Assert that all hook events are recognized Claude Code event names.",
+      "properties": {
+        "type": {
+          "const": "events_recognized",
+          "default": "events_recognized",
+          "title": "Type",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "title": "EventsRecognizedAssertion",
+      "type": "object"
+    },
+    "FrontmatterValidAssertion": {
+      "additionalProperties": false,
+      "description": "Assert that frontmatter parses and validates for all components.",
+      "properties": {
+        "type": {
+          "const": "frontmatter_valid",
+          "default": "frontmatter_valid",
+          "title": "Type",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "title": "FrontmatterValidAssertion",
+      "type": "object"
+    },
+    "ImportsResolveAssertion": {
+      "additionalProperties": false,
+      "description": "Assert that all @file references resolve to existing files.",
+      "properties": {
+        "type": {
+          "const": "imports_resolve",
+          "default": "imports_resolve",
+          "title": "Type",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "title": "ImportsResolveAssertion",
+      "type": "object"
+    },
+    "NoDuplicateRulesAssertion": {
+      "additionalProperties": false,
+      "description": "Assert that no duplicate rule IDs exist across components.",
+      "properties": {
+        "type": {
+          "const": "no_duplicate_rules",
+          "default": "no_duplicate_rules",
+          "title": "Type",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "title": "NoDuplicateRulesAssertion",
+      "type": "object"
+    },
+    "ScriptsExecutableAssertion": {
+      "additionalProperties": false,
+      "description": "Assert that all script references are executable.",
+      "properties": {
+        "type": {
+          "const": "scripts_executable",
+          "default": "scripts_executable",
+          "title": "Type",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "title": "ScriptsExecutableAssertion",
+      "type": "object"
+    },
+    "ScriptsExistAssertion": {
+      "additionalProperties": false,
+      "description": "Assert that all script references point to existing files.",
+      "properties": {
+        "type": {
+          "const": "scripts_exist",
+          "default": "scripts_exist",
+          "title": "Type",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "title": "ScriptsExistAssertion",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A v2 JSON test spec with strict validation.\n\nCorresponds to one ``.json`` file in ``.harness-test/tests/``.\nNo ``harness`` field (D-20) \u2014 static validation runs against the\nwhole project; ``target`` on each assertion filters by component_type\n(implemented in Phase 4).",
+  "properties": {
+    "version": {
+      "const": "2.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "phase": {
+      "const": "static",
+      "title": "Phase",
+      "type": "string"
+    },
+    "description": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Description"
+    },
+    "assert": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "events_recognized": "#/$defs/EventsRecognizedAssertion",
+            "frontmatter_valid": "#/$defs/FrontmatterValidAssertion",
+            "imports_resolve": "#/$defs/ImportsResolveAssertion",
+            "no_duplicate_rules": "#/$defs/NoDuplicateRulesAssertion",
+            "scripts_executable": "#/$defs/ScriptsExecutableAssertion",
+            "scripts_exist": "#/$defs/ScriptsExistAssertion"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ImportsResolveAssertion"
+          },
+          {
+            "$ref": "#/$defs/NoDuplicateRulesAssertion"
+          },
+          {
+            "$ref": "#/$defs/FrontmatterValidAssertion"
+          },
+          {
+            "$ref": "#/$defs/ScriptsExistAssertion"
+          },
+          {
+            "$ref": "#/$defs/ScriptsExecutableAssertion"
+          },
+          {
+            "$ref": "#/$defs/EventsRecognizedAssertion"
+          }
+        ]
+      },
+      "title": "Assert",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "phase",
+    "assert"
+  ],
+  "title": "TestSpecV2",
+  "type": "object"
+}
