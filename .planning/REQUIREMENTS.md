@@ -29,7 +29,7 @@ Requirements for DSL v2 — Static Phase milestone. Each maps to roadmap phases.
 
 ### Generate Wizard
 
-- [ ] **WIZ-01**: `harness-test generate <harness-file>` scans the harness, uses Agent SDK + documentation as context, and guides the user to generate a valid JSON spec
+- [x] **WIZ-01**: `harness-test generate <harness-file>` scans the harness, uses Agent SDK + documentation as context, and guides the user to generate a valid JSON spec
 - [ ] **WIZ-02**: `--dry-run` shows the proposed JSON without writing to disk
 
 ### Documentation
@@ -71,7 +71,7 @@ Requirements for DSL v2 — Static Phase milestone. Each maps to roadmap phases.
 | BRG-02 | Phase 4 | Complete |
 | CLI-01 | Phase 4 | Complete |
 | CLI-02 | Phase 4 | Complete |
-| WIZ-01 | Phase 6 | Pending |
+| WIZ-01 | Phase 6 | Complete |
 | WIZ-02 | Phase 6 | Pending |
 | DOC-01 | Phase 5 | Complete |
 | DOC-02 | Phase 5 | Complete |

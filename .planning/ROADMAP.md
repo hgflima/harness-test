@@ -71,7 +71,7 @@
   2. `--dry-run` displays the proposed JSON spec to stdout without writing any file
   3. Generated specs pass v2 model validation before being written to disk
 **Plans**: 2 plans
-  - [ ] 06-01-PLAN.md — Wizard foundation: component resolver, system-prompt builder, SDK wrapper, validation retry loop, GenerateSession
+  - [x] 06-01-PLAN.md — Wizard foundation: component resolver, system-prompt builder, SDK wrapper, validation retry loop, GenerateSession
   - [ ] 06-02-PLAN.md — Refine loop UI, output I/O (dry-run + file write + collision), CLI generate command + main.py registration
 **UI hint**: yes
 

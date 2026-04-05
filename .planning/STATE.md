@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: DSL v2 — Static Phase
 status: executing
-stopped_at: Phase 6 context gathered
-last_updated: "2026-04-05T14:59:18.496Z"
-last_activity: 2026-04-05
+stopped_at: Phase 6 Plan 01 complete
+last_updated: "2026-04-05T17:30:00.000Z"
+last_activity: 2026-04-05 -- Completed 06-01-PLAN.md
 progress:
   total_phases: 4
   completed_phases: 3
-  total_plans: 7
-  completed_plans: 7
-  percent: 50
+  total_plans: 9
+  completed_plans: 8
+  percent: 75
 ---
 
 # Project State
@@ -25,20 +25,25 @@ See: .planning/PROJECT.md (updated 2026-04-04)
 
 ## Current Position
 
-Phase: 6
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-04-05
+Phase: 06 (generate-wizard) — EXECUTING
+Current Plan: 2
+Total Plans in Phase: 2
+Status: Executing Phase 06 (Plan 1 of 2 complete)
+Last activity: 2026-04-05 -- Completed 06-01-PLAN.md
 
-Progress: [██████████░░░░░░░░░░] 2/4 phases (50%)
+Progress: [███████████████░░░░░] 8/9 plans (89%)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 7 (from v1.0)
+- Total plans completed: 8 (7 from v1.0 + 1 from v2.0 Phase 6)
 - Average duration: ~4min
-- Total execution time: ~29 min
+- Total execution time: ~44 min
+
+| Phase | Plan | Duration | Tasks | Files |
+|-------|------|----------|-------|-------|
+| 06 | 01 | ~15min | 2 | 12 |
 
 ## Accumulated Context
 
@@ -69,6 +74,11 @@ See milestone archive at .planning/milestones/v1.0-ROADMAP.md for full v1.0 deci
 - [Phase 05-documentation]: Plan 05-01: Structure-as-contract — docs/assertions.md structure enforced via parametrized pytest smoke test importing DISCRIMINATOR_TAGS so Phase 6 wizard consumption cannot silently regress
 - [Phase 05-documentation]: Plan 05-02: docs/schema.json committed as derived artifact from TestSpecV2.model_json_schema(mode='validation') with byte-for-byte drift test enforcement via tests/test_schema_drift.py
 - [Phase 05-documentation]: Plan 05-02: Drift test reproduces cli.py schema command byte-for-byte without importing from cli.py to avoid Typer init overhead at test collection
+- [Phase 06-generate-wizard]: Plan 06-01: resolve_component() reuses scan_project() — no scanner duplication, path matching via .resolve() on BOTH sides (Pitfall 4)
+- [Phase 06-generate-wizard]: Plan 06-01: call_agent_for_draft OMITS setting_sources — wizard uses Claude as JSON-writer, not harness runner
+- [Phase 06-generate-wizard]: Plan 06-01: isinstance(block, TextBlock) preferred over hasattr(block, 'text') for pyright-clean SDK block narrowing
+- [Phase 06-generate-wizard]: Plan 06-01: Agent emits {summary, spec} wrapping; validator extracts spec before TestSpecV2.model_validate_json
+- [Phase 06-generate-wizard]: Plan 06-01: validate_or_retry accepts injected call_agent callable — enables testing without SDK mocking bleed-through
 
 ### Pending Todos
 
@@ -81,6 +91,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-05T14:59:18.494Z
-Stopped at: Phase 6 context gathered
-Resume file: .planning/phases/06-generate-wizard/06-CONTEXT.md
+Last session: 2026-04-05T17:30:00.000Z
+Stopped at: Completed 06-01-PLAN.md
+Resume file: .planning/phases/06-generate-wizard/06-02-PLAN.md
