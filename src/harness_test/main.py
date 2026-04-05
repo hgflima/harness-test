@@ -2,7 +2,7 @@
 
 import typer
 
-from harness_test.cli import init, report, run, schema
+from harness_test.cli import generate, init, report, run, schema
 
 app = typer.Typer(
     name="harness-test",
@@ -14,6 +14,7 @@ app.command()(init)
 app.command()(run)
 app.command()(report)
 app.command()(schema)
+app.command()(generate)
 
 if __name__ == "__main__":
     app()

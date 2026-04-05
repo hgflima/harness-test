@@ -49,7 +49,9 @@ def test_generate_unknown_file_exits_2(tmp_path: Path) -> None:
             ],
         )
     assert result.exit_code == 2
-    assert "is not a recognized harness component" in result.stdout
+    # Rich may wrap at console width — normalize whitespace for robust matching
+    normalized = " ".join(result.stdout.split())
+    assert "is not a recognized harness component" in normalized
 
 
 def test_generate_agents_md_refusal_exits_2(tmp_path: Path) -> None:

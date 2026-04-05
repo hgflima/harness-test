@@ -472,3 +472,105 @@ def schema() -> None:
     schema_dict = TestSpecV2.model_json_schema(mode="validation")
     # CLAUDE.md: JSON output uses print() not console.print()
     print(json_lib.dumps(schema_dict, indent=2))
+
+
+def generate(
+    harness_file: Path = typer.Argument(
+        ...,
+        help="Path to a harness component file (CLAUDE.md, SKILL.md, hook script, or .claude/agents/*.md)",
+    ),
+    project_dir: Path = typer.Option(
+        Path("."),
+        "--project-dir",
+        "-d",
+        help="Project root directory",
+    ),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Print proposed JSON to stdout without writing any file",
+    ),
+    output: Path | None = typer.Option(
+        None,
+        "--output",
+        "-o",
+        help="Override output path (default: .harness-test/tests/<basename>.json)",
+    ),
+    force: bool = typer.Option(
+        False,
+        "--force",
+        "--yes",
+        help="Skip write confirmation and overwrite on collision",
+    ),
+) -> None:
+    """Generate a v2 JSON test spec for a harness component via Claude.
+
+    Scans the target file, calls the Agent SDK with docs/assertions.md +
+    docs/schema.json as context, and guides you through a refine loop
+    until you accept the draft. Writes to .harness-test/tests/ or stdout
+    (with --dry-run).
+
+    Usage: harness-test generate skills/foo/SKILL.md
+           harness-test generate CLAUDE.md --dry-run
+           harness-test generate .claude/agents/reviewer.md --force
+    """
+    from harness_test.wizard import (
+        WizardDocsMissing,
+        WizardRefused,
+        WizardUnknownFile,
+        generate_spec,
+    )
+
+    try:
+        project_dir_resolved = project_dir.resolve()
+        # Resolve harness_file relative to cwd first, then also try project_dir.
+        if harness_file.is_absolute():
+            harness_file_resolved = harness_file.resolve()
+        else:
+            # Try cwd first, then project_dir
+            candidate_cwd = (Path.cwd() / harness_file).resolve()
+            candidate_proj = (project_dir_resolved / harness_file).resolve()
+            if candidate_cwd.exists():
+                harness_file_resolved = candidate_cwd
+            else:
+                harness_file_resolved = candidate_proj
+
+        docs_root = project_dir_resolved / "docs"
+
+        exit_code = asyncio.run(
+            generate_spec(
+                harness_file=harness_file_resolved,
+                project_root=project_dir_resolved,
+                dry_run=dry_run,
+                force=force,
+                output=output,
+                docs_root=docs_root,
+                console=console,
+            )
+        )
+        raise SystemExit(exit_code)
+    except WizardRefused as e:
+        console.print(
+            f"[red]No static assertions currently apply to "
+            f"{e.component_type} components.[/red]"
+        )
+        console.print("Pass a CLAUDE.md, SKILL.md, hook script, or subagent file.")
+        raise SystemExit(2) from None
+    except WizardUnknownFile as e:
+        console.print(
+            f"[red]File {e.path} is not a recognized harness component.[/red]"
+        )
+        console.print(
+            "Expected: CLAUDE.md, SKILL.md, hook script from settings.json, "
+            "or .claude/agents/*.md."
+        )
+        raise SystemExit(2) from None
+    except WizardDocsMissing as e:
+        console.print(f"[red]docs/{e.missing} not found.[/red]")
+        console.print(
+            "Run Phase 5 setup to generate the docs, or restore from git."
+        )
+        raise SystemExit(2) from None
+    except KeyboardInterrupt:
+        console.print("[red]Aborted.[/red]")
+        raise SystemExit(2) from None
