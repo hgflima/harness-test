@@ -35,7 +35,7 @@ Requirements for DSL v2 — Static Phase milestone. Each maps to roadmap phases.
 ### Documentation
 
 - [x] **DOC-01**: Assertion reference doc with name, description, applicable component types, and JSON example for each static assertion
-- [ ] **DOC-02**: JSON Schema generated from Pydantic models serves as documentation and wizard context
+- [x] **DOC-02**: JSON Schema generated from Pydantic models serves as documentation and wizard context
 
 ## Future Requirements (v2.1+)
 
@@ -74,7 +74,7 @@ Requirements for DSL v2 — Static Phase milestone. Each maps to roadmap phases.
 | WIZ-01 | Phase 6 | Pending |
 | WIZ-02 | Phase 6 | Pending |
 | DOC-01 | Phase 5 | Complete |
-| DOC-02 | Phase 5 | Pending |
+| DOC-02 | Phase 5 | Complete |
 
 **Coverage:**
 - v2.0 requirements: 12 total

@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: DSL v2 — Static Phase
 status: executing
-stopped_at: Completed 05-01-PLAN.md
-last_updated: "2026-04-05T12:25:50.287Z"
+stopped_at: Completed 05-02-PLAN.md
+last_updated: "2026-04-05T12:28:50.500Z"
 last_activity: 2026-04-05
 progress:
   total_phases: 4
@@ -67,6 +67,8 @@ See milestone archive at .planning/milestones/v1.0-ROADMAP.md for full v1.0 deci
 - [Phase 05-documentation]: Plan 05-01: Alphabetical rule_id ordering within Fails-when bullets keeps doc diffs deterministic
 - [Phase 05-documentation]: Plan 05-01: HTML comment dividers (<!-- divider -->) over horizontal rules between assertion sections — invisible in render, clean in source
 - [Phase 05-documentation]: Plan 05-01: Structure-as-contract — docs/assertions.md structure enforced via parametrized pytest smoke test importing DISCRIMINATOR_TAGS so Phase 6 wizard consumption cannot silently regress
+- [Phase 05-documentation]: Plan 05-02: docs/schema.json committed as derived artifact from TestSpecV2.model_json_schema(mode='validation') with byte-for-byte drift test enforcement via tests/test_schema_drift.py
+- [Phase 05-documentation]: Plan 05-02: Drift test reproduces cli.py schema command byte-for-byte without importing from cli.py to avoid Typer init overhead at test collection
 
 ### Pending Todos
 
@@ -79,6 +81,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-05T12:25:50.284Z
-Stopped at: Completed 05-01-PLAN.md
+Last session: 2026-04-05T12:28:50.498Z
+Stopped at: Completed 05-02-PLAN.md
 Resume file: None
