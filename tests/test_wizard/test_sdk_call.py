@@ -8,8 +8,12 @@ from claude_agent_sdk import AssistantMessage, ResultMessage, TextBlock
 from harness_test.wizard.sdk_call import call_agent_for_draft
 
 
-async def _fake_stream(text: str, input_tokens: int = 100, output_tokens: int = 50, cost: float = 0.001):
-    yield AssistantMessage(content=[TextBlock(text=text)], model="claude-test", parent_tool_use_id=None)
+async def _fake_stream(
+    text: str, input_tokens: int = 100, output_tokens: int = 50, cost: float = 0.001
+):
+    yield AssistantMessage(
+        content=[TextBlock(text=text)], model="claude-test", parent_tool_use_id=None
+    )
     yield ResultMessage(
         subtype="success",
         duration_ms=100,
@@ -26,7 +30,10 @@ async def _fake_stream(text: str, input_tokens: int = 100, output_tokens: int = 
 @patch("harness_test.wizard.sdk_call.query")
 async def test_returns_text_usage_cost(mock_query, tmp_path) -> None:
     def side_effect(prompt, options):
-        return _fake_stream('{"summary":"ok","spec":{"version":"2.0","phase":"static","assert":[]}}')
+        return _fake_stream(
+            '{"summary":"ok","spec":{"version":"2.0","phase":"static","assert":[]}}'
+        )
+
     mock_query.side_effect = side_effect
     text, usage, cost = await call_agent_for_draft(
         system_prompt="sys",

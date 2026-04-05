@@ -40,7 +40,9 @@ _INVALID_SPEC_UNKNOWN_ASSERTION = (
 
 @pytest.mark.asyncio
 async def test_validates_on_first_attempt() -> None:
-    call_agent = AsyncMock(return_value=(_VALID_SPEC, {"input_tokens": 100, "output_tokens": 50}, 0.001))
+    call_agent = AsyncMock(
+        return_value=(_VALID_SPEC, {"input_tokens": 100, "output_tokens": 50}, 0.001)
+    )
     spec, turns, cost, tokens = await validate_or_retry(
         system_prompt="sys",
         initial_user_message="user",
@@ -76,7 +78,13 @@ async def test_validates_on_second_attempt() -> None:
 
 @pytest.mark.asyncio
 async def test_raises_exhausted_after_3_attempts() -> None:
-    call_agent = AsyncMock(return_value=(_INVALID_SPEC_UNKNOWN_ASSERTION, {"input_tokens": 10, "output_tokens": 10}, 0.0001))
+    call_agent = AsyncMock(
+        return_value=(
+            _INVALID_SPEC_UNKNOWN_ASSERTION,
+            {"input_tokens": 10, "output_tokens": 10},
+            0.0001,
+        )
+    )
     with pytest.raises(WizardValidationExhausted) as exc_info:
         await validate_or_retry(
             system_prompt="sys",
@@ -124,4 +132,7 @@ async def test_rejects_missing_spec_wrapping() -> None:
             call_agent=call_agent,
             max_attempts=2,
         )
-    assert "wrapping" in exc_info.value.last_error.lower() or "spec" in exc_info.value.last_error.lower()
+    assert (
+        "wrapping" in exc_info.value.last_error.lower()
+        or "spec" in exc_info.value.last_error.lower()
+    )
