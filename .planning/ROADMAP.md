@@ -58,7 +58,9 @@
 **Success Criteria** (what must be TRUE):
   1. Assertion reference doc exists with name, description, applicable component types, and JSON example for each of the 6 static assertions
   2. JSON Schema generated from Pydantic models is available as documentation and matches the actual model validation behavior
-**Plans**: TBD
+**Plans**: 2 plans
+  - [ ] 05-01-PLAN.md — docs/assertions.md per-assertion reference + structure smoke test (DOC-01)
+  - [ ] 05-02-PLAN.md — docs/schema.json + docs/schema.md + drift test + README doc link (DOC-02)
 
 ### Phase 6: Generate Wizard
 **Goal**: Users can run `harness-test generate <harness-file>` to have Claude generate a valid v2 JSON test spec for any harness component
@@ -81,5 +83,5 @@
 | 2. Behavioral Testing and Reporting | v1.0 | 4/4 | Complete | 2026-04-03 |
 | 3. DSL v2 Models & Spec Loading | v2.0 | 2/2 | Complete | 2026-04-04 |
 | 4. Static Execution Bridge & CLI | v2.0 | 3/3 | Complete | 2026-04-04 |
-| 5. Documentation | v2.0 | 0/0 | Not started | - |
+| 5. Documentation | v2.0 | 0/2 | Not started | - |
 | 6. Generate Wizard | v2.0 | 0/0 | Not started | - |
