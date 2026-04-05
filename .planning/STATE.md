@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: DSL v2 — Static Phase
 status: executing
-stopped_at: Completed 05-02-PLAN.md
-last_updated: "2026-04-05T12:35:52.334Z"
+stopped_at: Phase 6 context gathered
+last_updated: "2026-04-05T14:59:18.496Z"
 last_activity: 2026-04-05
 progress:
   total_phases: 4
@@ -81,6 +81,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-05T12:28:50.498Z
-Stopped at: Completed 05-02-PLAN.md
-Resume file: None
+Last session: 2026-04-05T14:59:18.494Z
+Stopped at: Phase 6 context gathered
+Resume file: .planning/phases/06-generate-wizard/06-CONTEXT.md
