@@ -2,22 +2,11 @@
 
 ## What This Is
 
-A CLI testing framework for Claude Code harness components (CLAUDE.md, skills, hooks, subagents, AGENTS.md). Users install, scan their project, run zero-token static validation and behavioral tests via Agent SDK, and get structured reports with pass/fail results, assertion details, and token costs. Two testing layers shipped in v1.0 — static validation (zero tokens, 100% deterministic) and behavioral testing (per-test cost, Agent SDK executor).
+A CLI testing framework for Claude Code harness components (CLAUDE.md, skills, hooks, subagents, AGENTS.md). Users install, scan their project, run zero-token static validation via two coexisting DSLs (v1 YAML + v2 JSON), behavioral tests via Agent SDK, and get structured reports with pass/fail results, assertion details, and token costs. v2.0 added a strict-validation JSON spec format with declarative assertions for the static phase, a `harness-test schema` command for IDE support, complete assertion documentation, and a `harness-test generate` wizard that uses the Agent SDK to author valid specs from any harness file.
 
 ## Core Value
 
 Product builders can test their Claude Code harness the same way developers test code: run a command, get a report, know what works and what doesn't. Simplicity is the entire value proposition — if testing with this tool feels harder than testing manually, the product fails.
-
-## Current Milestone: v2.0 DSL v2 — Static Phase
-
-**Goal:** Nova DSL de testes em JSON com validação rigorosa, assertions declarativas para fase static, e wizard de geração assistida por Claude Agent SDK.
-
-**Target features:**
-- DSL v2 JSON spec parser com `phase: "static"` e assertions declarativas
-- Validação tight do JSON (schema rigoroso, rejeição de campos desconhecidos)
-- Migração dos validators v1 para funcionar sob a nova DSL JSON
-- `harness-test generate <harness-file>` — wizard assistido por Claude Agent SDK
-- Documentação completa (guia, referência, exemplos, docs para o agente)
 
 ## Requirements
 
@@ -30,17 +19,27 @@ Product builders can test their Claude Code harness the same way developers test
 - ✓ Layer 2 — Behavioral testing: execute harness via Agent SDK with deterministic assertions — v1.0
 - ✓ Test runner engine: orchestrate execution across layers, stream real-time progress — v1.0
 - ✓ Report dashboard: coverage, tokens, cost metrics per component and per run — v1.0
-- ✓ DSL v2 JSON spec parser: formato `version: "2.0"`, campo `phase: "static"`, assertions declarativas — Phase 3
-- ✓ Validação tight do JSON: schema rigoroso com mensagens de erro claras, rejeição de campos desconhecidos com "did you mean?" — Phase 3
-- ✓ Migração dos validators v1 para funcionar sob a nova DSL JSON (assertion registry + `run static` dispatch + `schema` command) — Phase 4
-- ✓ Documentação completa — assertion reference (docs/assertions.md), schema docs (docs/schema.json + docs/schema.md + drift test), README doc link — Phase 5
-- ✓ `harness-test generate <harness-file>` — wizard assistido por Claude Agent SDK com refine loop, $EDITOR escape, --dry-run, collision handling — Phase 6
+- ✓ DSL v2 JSON spec format with `version: "2.0"`, `phase: "static"`, declarative assertions and strict `extra="forbid"` Pydantic validation — v2.0 (DSL-01)
+- ✓ Validation errors display field path, expected type, received value, and "did you mean?" edit-distance suggestions — v2.0 (VAL-01, VAL-02, VAL-03)
+- ✓ Assertion-to-validator registry bridging 6 static assertions to v1 validators with `target` field filtering — v2.0 (BRG-01, BRG-02)
+- ✓ `harness-test run static` dispatches v2 JSON specs through runner_v2 with per-assertion pass/fail results — v2.0 (CLI-01)
+- ✓ `harness-test schema` exports TestSpecV2 JSON Schema to stdout for IDE support — v2.0 (CLI-02)
+- ✓ Documentation system: docs/assertions.md per-assertion reference + docs/schema.json + docs/schema.md + byte-for-byte drift test — v2.0 (DOC-01, DOC-02)
+- ✓ `harness-test generate <harness-file>` wizard — Agent SDK spec generation with refine loop, $EDITOR escape, --dry-run, collision-safe write — v2.0 (WIZ-01, WIZ-02)
 
 ### Active
-_(none — all v2.0 milestone requirements validated)_
+
+_(none — all v2.0 milestone requirements validated; next milestone requirements to be defined via `/gsd:new-milestone`)_
 
 ### Out of Scope
 
+- Automatic v1→v2 migration — formats coexist by design; semantics differ between v1 layers and v2 phases
+- YAML support for v2 DSL — JSON-only; strictness is a feature, not a bug
+- GUI test builder — `harness-test generate` wizard substitutes; scope creep
+- Runtime assertion plugins — existing validators cover 95% of static validation needs
+- Inline comments in JSON — `description` fields serve the same purpose
+- Natural language assertions — static phase is deterministic; LLM-judge comes with compliance phase
+- Cross-phase assertion dependencies — phases run independently; users control order via CLI
 - CI/CD integration — post-MVP, focus on interactive use first; exit codes and JSON output enable compatibility
 - Watch mode — file-change re-runs deferred; token-expensive auto-reruns
 - Cross-model comparison — harness is Claude Code-specific; other models don't load CLAUDE.md
@@ -50,14 +49,14 @@ _(none — all v2.0 milestone requirements validated)_
 - Mobile or web UI — terminal-first
 - Cloud dashboard / SaaS — 10x scope expansion; solo developer cannot sustain
 - Red teaming / security scanning — separate discipline; dilutes harness testing focus
-- HTML report export — terminal + JSON sufficient for v1
+- HTML report export — terminal + JSON sufficient
 
 ## Context
 
-Shipped v1.0 with 6,291 LOC Python across 2 phases, 7 plans, 14 tasks in 1 day.
-Tech stack: Python 3.12+, Typer (CLI), Rich (output), Pydantic 2.x (models), ruamel.yaml (specs), Claude Agent SDK (executor).
-218 tests passing. 32/32 v1 requirements satisfied. All 4 E2E flows verified.
-No dedicated harness testing tool exists in the market — closest tools (promptfoo, DeepEval) test prompts, not agent configurations.
+Shipped v2.0 with ~11,772 Python LOC (src: 5,080 + tests: 6,692) and 570 LOC of documentation, built across 4 phases, 9 plans, ~20 tasks in 2 days.
+Tech stack: Python 3.12+, Typer (CLI), Rich (output), Pydantic 2.x with discriminated unions (models), ruamel.yaml (v1 specs), Claude Agent SDK (behavioral executor + wizard).
+421 tests passing (up from 218 at v1.0). 12/12 v2.0 requirements satisfied + 32/32 v1.0. All 9 cross-phase wirings confirmed, 5/5 E2E flows complete, milestone audit PASSED with no blocking gaps.
+The v2 DSL ships as a peer to v1 YAML (not a replacement) — both coexist via extension-based dispatcher in spec_loader. No dedicated harness testing tool exists in the market — closest tools (promptfoo, DeepEval) test prompts, not agent configurations.
 
 ## Constraints
 
@@ -72,13 +71,21 @@ No dedicated harness testing tool exists in the market — closest tools (prompt
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | Agent SDK as primary executor | Loads harness natively via `setting_sources`, ~95% fidelity, full programmatic control | ✓ Good — works reliably for all v1 behavioral tests |
-| Three testing layers | Progressive cost/fidelity trade-off; users choose what they need | ✓ Good — static + behavioral shipped; statistical deferred to v2 |
-| YAML test spec format | Human-readable, easy to generate, familiar to devs | ✓ Good — clean Pydantic validation with helpful error messages |
-| Pydantic discriminated unions | Type-safe component and assertion handling across modules | ✓ Good — consistent pattern across Phase 1 and Phase 2 |
+| Three testing layers | Progressive cost/fidelity trade-off; users choose what they need | ✓ Good — static + behavioral shipped v1; compliance/statistical deferred |
+| YAML v1 + JSON v2 coexistence | Formats serve different needs (procedural vs declarative); extension-based dispatch | ✓ Good — both load side-by-side via spec_loader |
+| Pydantic discriminated unions | Type-safe component and assertion handling across modules | ✓ Good — pattern carried from v1 components to v2 assertions |
+| Pydantic `extra="forbid"` on v2 models | Strictness is a feature — rejects typos immediately | ✓ Good — paired with difflib "did you mean?" suggestions for recovery |
 | Rich Live for streaming | Real-time progress display during behavioral test execution | ✓ Good — required 02-04 gap closure for proper wiring |
-| raw print() for JSON output | Avoid Rich console formatting corrupting parsable JSON | ✓ Good — JSON output remains clean for downstream consumption |
-| Textual for TUI | Mature Python TUI framework, async-first, rich widget library | — Pending (v2) |
-| CLI headless as fallback | 100% fidelity for AGENTS.md and memory-dependent tests | — Pending (v2) |
+| raw print() for JSON output | Avoid Rich console formatting corrupting parsable JSON | ✓ Good — convention held through v2 schema command |
+| Docs before wizard (Phase 5 → 6) | Documentation doubles as wizard system-prompt context | ✓ Good — verbatim loader means wizard sees exactly what humans see |
+| Byte-for-byte drift test for schema | Committed docs/schema.json must match TestSpecV2.model_json_schema() | ✓ Good — CI-enforced single source of truth |
+| PEP 562 lazy re-exports for v2 | Breaks circular import between runner_v2.executor and models.test_spec_v2 | ✓ Good — registry stays at base of import graph |
+| Agent SDK `query()` over `ClaudeSDKClient` | Sidesteps open SDK bugs (#560 session leaks, #603 rate limits) | ✓ Good — wizard runs without session hygiene issues |
+| Wizard OMITS `setting_sources` | Uses Claude as JSON-writer, not harness runner | ✓ Good — clean separation from behavioral executor |
+| 3-attempt validation-retry loop | Pydantic errors fed back to agent as feedback | ✓ Good — recovers from LLM field-name drift |
+| Dry-run short-circuits refine loop | Non-interactive semantics require immediate stdout emit | ✓ Good — scriptable generate path |
+| Textual for TUI | Mature Python TUI framework, async-first, rich widget library | — Pending (future milestone) |
+| CLI headless as fallback | 100% fidelity for AGENTS.md and memory-dependent tests | — Pending (future milestone) |
 
 ## Evolution
 
@@ -98,4 +105,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-05 after Phase 6 completion (generate wizard — Agent SDK with refine loop + --dry-run)*
+*Last updated: 2026-04-05 after v2.0 milestone (DSL v2 — Static Phase)*
