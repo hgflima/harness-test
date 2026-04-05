@@ -171,6 +171,18 @@ uv run ruff check src/ tests/     # Lint
 uv run ruff format src/ tests/    # Format
 ```
 
+## Documentation
+
+Detailed references for authoring DSL v2 JSON test specs:
+
+| Document | Purpose |
+|----------|---------|
+| [`docs/assertions.md`](./docs/assertions.md) | Per-assertion reference — what each of the 6 static assertions checks, applicable component types, JSON examples, and failure rule_ids |
+| [`docs/schema.md`](./docs/schema.md) | JSON Schema walkthrough — model-by-model contract for `TestSpecV2`, the discriminated union, and all 6 assertion classes |
+| [`docs/schema.json`](./docs/schema.json) | Committed JSON Schema artifact (generated from `TestSpecV2`) — usable as a `$schema` pointer in your IDE or for offline tooling |
+
+The schema artifact is byte-for-byte equivalent to `harness-test schema` output. `tests/test_schema_drift.py` enforces the two stay in sync.
+
 ## Key Design Decisions
 
 - **Pydantic everywhere** — All data crosses module boundaries as Pydantic models, never raw dicts
